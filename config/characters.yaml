@@ -1,0 +1,51 @@
+# キャラ設定（下書き・2026-12-05）。台本の話者名＝display_name。回ごとの配役は meta.json の cast
+# 表情の画像ファイル名・声のモデルは、立ち絵と声が決まってから Claude が埋める
+host:
+  kotoha:
+    display_name: ことは
+    full_name: 凪野 ことは
+    role: 記者（解説役・固定）
+    position: left
+    color: "#3f8f6b"      # 若草（字幕の縁）
+    accent: "#fbf7ee"
+    fixed_traits: [黒髪を低い位置で一つ結び・前髪は流す, 生成りのカーディガン, 若草のしおりを挟んだ取材メモ, 鉛筆, 眼鏡なし]
+    expressions: [通常, 笑顔, 説明, 驚き, 困り顔, 真剣, 納得顔, 注意]   # 「注意」＝"まだ案です"を言うときの指を立てる表情
+    voice: { aivisspeech: { name: null, candidates: [桜音, るな, 花音] } }  # 聞き比べで決める（docs/利用規約メモ.md）
+
+guests:
+  souta:
+    display_name: そうた
+    full_name: 村雨 そうた
+    role: 入社2年目の会社員
+    topics: [税金, 手取り, 年末調整, 社会保険, 働き方]
+    color: "#5b8fd9"
+    voice_candidates: [Lux, にせ]
+    fixed_traits: [短い茶髪, 白シャツとネイビーのカーディガン, 社員証, 源泉徴収票]
+  keita:
+    display_name: けいた
+    full_name: 小町 けいた
+    role: 共働き・2児の親
+    topics: [児童手当, 保育, 教育, 子育て支援]
+    color: "#e08a4a"
+    voice_candidates: [fumifumi, 阿井田 茂]
+    fixed_traits: [短い黒髪, ベージュのパーカー, エコバッグ, 保育園のお便り]
+  chiyo:
+    display_name: 千代
+    full_name: 千代さん
+    role: 年金で暮らす元・社会科の先生
+    topics: [年金, 医療, 介護, マイナ保険証]
+    color: "#a0739c"
+    voice_candidates: [morioki（速さ0.9・高さを少し下げる）]
+    fixed_traits: [白髪のまとめ髪, 山吹のショール, 老眼鏡, スクラップ帳]
+  # 2番目に用意する
+  yui:
+    display_name: ゆい
+    role: 一人暮らしの大学生
+    topics: [奨学金, 最低賃金, 若者向け制度]
+  komugi:
+    display_name: こむぎ
+    role: パン屋で働く・子ども1人
+    topics: [物価, 消費税, インボイス]
+
+# 質問役の共通の表情（怒り・あおる表情は作らない）
+guest_expressions: [通常, 笑顔, 疑問, 驚き, 困り顔, 納得顔, 安心]

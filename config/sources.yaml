@@ -1,0 +1,22 @@
+# 一次情報の入口（ここ以外の数字は、報道2社以上で確かめても「報道によると」と付ける）
+# ※URL は 2026-12-05 時点で Claude が未確認のものを含む。最初の回で開いて確かめ、違えば直す
+diet:
+  shugiin_bills: https://www.shugiin.go.jp/internet/itdb_gian.nsf/html/gian/menu.htm
+  sangiin_bills: https://www.sangiin.go.jp/japanese/joho1/kousei/gian/current/gian.htm
+  minutes: https://kokkai.ndl.go.jp/
+  shugiin_tv: https://www.shugiintv.go.jp/
+  sangiin_tv: https://www.webtv.sangiin.go.jp/
+government:
+  kantei: https://www.kantei.go.jp/
+  cabinet_bills: https://www.cas.go.jp/jp/houan/
+  egov_laws: https://laws.e-gov.go.jp/
+  egov_publiccomment: https://public-comment.e-gov.go.jp/
+  mof_tax: https://www.mof.go.jp/tax_policy/
+  mof_international: https://www.mof.go.jp/tax_policy/summary/condition/
+  mhlw: https://www.mhlw.go.jp/
+  cfa: https://www.cfa.go.jp/
+election:
+  soumu_senkyo: https://www.soumu.go.jp/senkyo/
+international:
+  oecd_data: https://data-explorer.oecd.org/
+  imf_data: https://www.imf.org/en/Data

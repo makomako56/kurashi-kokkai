@@ -1,0 +1,20 @@
+# タスクボード
+
+状態：未着手 / 作業中 / 完了 / 差し戻し / 承認待ち
+
+| ID | 作業 | 担当 | 状態 | 次 | メモ |
+|---|---|---|---|---|---|
+| K001 | YouTube チャンネル作成 | 人 | 完了 | | 2026-12-05。@houan-3gyou／UCuqt-jJR6nKBdmksn4oBpPA（Analysis teniss のブランドアカウント）。アイコン・バナー・透かし・説明は assets/channel/ |
+| K002 | GitHub リポジトリ作成・Claude の許可 | 人 | 完了 | Claude | 2026-12-05。Public |
+| K003 | 下書き一式と動画工場（ai-money から流用）を入れる | Claude | 完了 | Codex | 2026-12-05 最初のコミット。CI は作業依頼01が終わるまで失敗する見込み（キャラ名が直書きのため） |
+| K004 | 連絡板の Issue を作る | Claude | 未着手 | 人 | Codex が読みに来る仕組み（予定済みタスク）はオーナーが Codex アプリで設定 |
+| K005 | 作業依頼01：キャラの設定化と配役 | Codex | 未着手 | Claude | docs/作業依頼/01 |
+| K006 | 作業依頼02：Secrets 名の設定化 | Codex | 未着手 | Claude | docs/作業依頼/02 |
+| K007 | 作業依頼03：中立チェック | Codex | 未着手 | Claude | docs/作業依頼/03（01の後） |
+| K008 | 作業依頼04：画面部品 | Codex | 未着手 | Claude | docs/作業依頼/04 |
+| K009 | 立ち絵：4人の基本画像 | 人 | 完了 | Claude | 2026-12-05。透過済み assets/characters/*/transparent/ |
+| K010 | 立ち絵：口開き・まばたき・主な表情 | 人 | 未着手 | Claude | docs/Gemini指示_キャラクター.md の優先順位どおり |
+| K011 | 声の聞き比べ（stage=voice_samples） | Claude | 未着手 | 人 | 01の後。候補は docs/利用規約メモ.md |
+| K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 未着手 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md |
+| K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 未着手 | 人 | 01〜04の後 |
+| K014 | Aivis Project への問い合わせ（任意） | 人 | 未着手 | | 中立のニュース解説で ACML モデルを使ってよいか |

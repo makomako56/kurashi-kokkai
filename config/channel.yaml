@@ -1,0 +1,8 @@
+# YouTubeチャンネル（2026-12-05 開設）
+name: 法案、3行で頼む。
+handle: "@houan-3gyou"
+channel_id: UCuqt-jJR6nKBdmksn4oBpPA   # 公開ページから読み取り。Studio の URL と一致するかオーナーが確認
+studio_url: https://studio.youtube.com/channel/UCuqt-jJR6nKBdmksn4oBpPA
+owner_account: ブランドアカウント（Analysis teniss の Google アカウント内。ミライ先生と同じ）
+publish_time_jst: "19:00"
+secrets_prefix: KURASHI_

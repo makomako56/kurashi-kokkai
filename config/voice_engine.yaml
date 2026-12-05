@@ -1,0 +1,23 @@
+# 切り替えはこの1行。声の指定は characters.yaml の voice.voices.<engine>。
+engine: aivisspeech
+engines:
+  voicevox:
+    image: voicevox/voicevox_engine:cpu-latest@sha256:6c6c07dfebc34294b432864cfce4387738dfa840d3b1a2859e68486b2bd99807
+    port: 50021
+  aivisspeech:
+    image: ghcr.io/aivis-project/aivisspeech-engine:cpu-latest
+    port: 10101
+    extra_models:
+      - 2ff1c526-27d4-4eeb-b069-4207ae5fe259 # すみれ
+      - f83c385c-829b-40c4-8c11-639027e61636 # わかな
+      - 1b2830f4-8cf1-4184-a0d9-3a1bace3a844 # みちのくあいり
+      - 0f6821f4-9f86-4da1-a41a-fbe6fff9ca88 # 天深シノ
+      - 59f96896-64d2-4378-830a-4d5feb3d81aa # ほのか
+      # 2026-11-03 オーナー依頼「違う種類の声」：ACML 1.0 / CC0 のみ
+      - baaae3c0-7b22-4605-8ba5-80c959b41a48 # morioki（壮年女性）
+      - f5017410-fbb5-49e1-97cb-e785f42e15f5 # 凛音エル
+      - a670e6b8-0852-45b2-8704-1bc9862f2fe6 # 花音
+      - e9339137-2ae3-4d41-9394-fb757a7e61e6 # まい
+      - 18972473-ca36-4e06-a33a-5cc14adba0c4 # かりん
+      - 9f36ec0d-8dac-42dc-aff4-149c5f99faad # らせつん（中性）
+      - 7fc08a41-b64d-456d-8b22-8e1284674775 # zonoko

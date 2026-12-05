@@ -17,4 +17,6 @@
 | K011 | 声の聞き比べ（stage=voice_samples） | Claude | 未着手 | 人 | 01の後。候補は docs/利用規約メモ.md |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 未着手 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md |
 | K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 未着手 | 人 | 01〜04の後 |
+| K015 | Claude の毎時の巡回（スケジュールタスク） | Claude | 完了 | | 2026-12-05 作成。毎時53分。手順 docs/自動連携_Claude巡回手順.md |
+| K016 | Codex アプリのオートメーション（毎時・#1 を読む） | 人 | 未着手 | Codex | 指示文は 2026-12-05 のチャットで渡した |
 | K014 | Aivis Project への問い合わせ（任意） | 人 | 未着手 | | 中立のニュース解説で ACML モデルを使ってよいか |

@@ -78,7 +78,7 @@ def normal_voice(catalog, name):
     raise ValueError(f"通常系スタイルが見つかりません: {name}")
 
 
-def resolve_voice(config, catalog, speaker, engine="voicevox"):
+def resolve_voice(config, catalog, speaker, engine="voicevox", fallback_index=0):
     speaker_id = config.get("speaker_id")
     name = config.get("name")
     if speaker_id is not None:
@@ -93,13 +93,17 @@ def resolve_voice(config, catalog, speaker, engine="voicevox"):
             f'{voice["name"]}・{voice["style"]}')]
     else:
         if engine == "voicevox":
-            voice = normal_voice(catalog, "No.7" if speaker == "ミライ" else "春日部つむぎ")
+            normal = [item for item in catalog if item["style"] in ("ノーマル", "通常", "Normal")]
+            choices = normal or catalog
+            if not choices:
+                raise ValueError("エンジンに利用可能な声がありません")
+            voice = choices[min(fallback_index, len(choices) - 1)]
         else:
             normal = [item for item in catalog if item["style"] in ("ノーマル", "通常", "Normal")]
             choices = normal or catalog
             if not choices:
                 raise ValueError("エンジンに利用可能な声がありません")
-            voice = choices[0 if speaker == "ミライ" else min(1, len(choices) - 1)]
+            voice = choices[min(fallback_index, len(choices) - 1)]
         warnings.warn(f'{speaker}: 声が未設定のため仮の声 {voice["name"]}（{voice["style"]}）を使います', stacklevel=2)
         return voice
     if len(matches) != 1:
@@ -167,8 +171,8 @@ def load_gaps(path):
             finite_number(audio["slide_gap_seconds"], "slide_gap_seconds", 0, 60))
 
 
-def voice_settings(config, speaker):
-    defaults = {"intonation": 1.2 if speaker == "ミライ" else 1.3, "volume": 1.0,
+def voice_settings(config, speaker, role):
+    defaults = {"intonation": 1.2 if role == "host" else 1.3, "volume": 1.0,
                 "pre_phoneme": 0.05, "post_phoneme": 0.05, "pause_scale": 1.4}
     limits = {"intonation": (0, 2), "volume": (0, 2), "pre_phoneme": (0, 2),
               "post_phoneme": (0, 2), "pause_scale": (0, 10)}
@@ -180,17 +184,17 @@ def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevo
     resolved = {}
     if engine == "aivisspeech":
         warnings.warn("AivisSpeechはモーラ長の変更に非対応のためpause_scaleは適用しません。句読点の自然な間はエンジンに任せます", stacklevel=2)
-    for speaker, character in characters.items():
-        config = character["voice"]
+    for fallback_index, (speaker, character) in enumerate(characters.items()):
+        config = character.get("voice", {})
         selection = config.get("voices", {}).get(engine, {})
         # Read older VOICEVOX-only configuration without reusing its IDs in AivisSpeech.
         if "voices" not in config and engine == "voicevox":
             selection = config
         settings_config = {**config, **selection}
-        resolved[speaker] = (resolve_voice(selection, catalog, speaker, engine),
+        resolved[speaker] = (resolve_voice(selection, catalog, speaker, engine, fallback_index),
                              finite_number(settings_config.get("speed", 1), f"{speaker}.speed", 0.1, 4),
                              finite_number(settings_config.get("pitch", 0), f"{speaker}.pitch", -0.15, 0.15),
-                             voice_settings(settings_config, speaker))
+                             voice_settings(settings_config, speaker, character["role"]))
     timeline = []
     end = 0.0
     previous_slide = None
@@ -212,6 +216,28 @@ def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevo
         previous_slide = line["slide"]
         print(f'音声 {index}/{len(lines)}: 行{line["line"]}, {duration:.3f}秒')
     (output / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def write_recording_characters(characters, episode_output):
+    """Write the selected two-person cast for the recording player."""
+    roles = {character.get("role") for character in characters.values()}
+    if len(characters) != 2 or roles != {"host", "guest"}:
+        raise ValueError("録画用の配役は host と guest の2人が必要です")
+    episode_output = Path(episode_output)
+    episode_output.mkdir(parents=True, exist_ok=True)
+    target = episode_output / "characters.json"
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=episode_output,
+                prefix=".characters-", suffix=".json", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(characters, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+        temporary.replace(target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def make_samples(catalog, client, output, gap):
@@ -257,7 +283,7 @@ def main():
         episode = Path("episodes") / args.episode
         if not episode.is_dir() or episode.is_symlink():
             raise ValueError(f"エピソードがありません: {episode}")
-        characters = load_characters("config/characters.yaml")
+        characters = load_characters("config/characters.yaml", episode / "meta.json")
         gaps = load_gaps("config/style.yaml")
         lines = parse_script(episode / "script.txt", characters, check_slides=not args.no_slide_check) if args.stage == "voice" else None
         engine = load_engine()
@@ -287,6 +313,8 @@ def main():
             (staging / "engine.json").write_text(json.dumps({**engine, "version": client.request("/version"), "catalog": catalog,
                                                           "credit": credit}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             staging.rename(output)
+            if args.stage == "voice":
+                write_recording_characters(characters, output.parent)
         print(f"完了: {output}")
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, yaml.YAMLError, subprocess.CalledProcessError, wave.Error) as exc:
         parser.exit(1, f"ERROR: {exc}\n")

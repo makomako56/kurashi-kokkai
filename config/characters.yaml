@@ -1,5 +1,5 @@
-# キャラ設定（下書き・2026-12-05）。台本の話者名＝display_name。回ごとの配役は meta.json の cast
-# 表情の画像ファイル名・声のモデルは、立ち絵と声が決まってから Claude が埋める
+# 台本の話者名＝display_name。回ごとの配役は meta.json の cast で指定する。
+# 未作成の表情・口・まばたきは、素材がそろうまで通常の立ち絵で代用する。
 host:
   kotoha:
     display_name: ことは
@@ -8,9 +8,26 @@ host:
     position: left
     color: "#3f8f6b"      # 若草（字幕の縁）
     accent: "#fbf7ee"
+    asset_dir: kotoha
+    transparent_dir: transparent
+    face_dir: transparent
+    face_area: [300, 80, 700, 480]
     fixed_traits: [黒髪を低い位置で一つ結び・前髪は流す, 生成りのカーディガン, 若草のしおりを挟んだ取材メモ, 鉛筆, 眼鏡なし]
-    expressions: [通常, 笑顔, 説明, 驚き, 困り顔, 真剣, 納得顔, 注意]   # 「注意」＝"まだ案です"を言うときの指を立てる表情
-    voice: { aivisspeech: { name: null, candidates: [桜音, るな, 花音] } }  # 聞き比べで決める（docs/利用規約メモ.md）
+    expressions:
+      通常: kotoha_01_normal_closed.png
+      笑顔: kotoha_01_normal_closed.png
+      説明: kotoha_01_normal_closed.png
+      驚き: kotoha_01_normal_closed.png
+      困り顔: kotoha_01_normal_closed.png
+      真剣: kotoha_01_normal_closed.png
+      納得顔: kotoha_01_normal_closed.png
+      注意: kotoha_01_normal_closed.png
+    mouth: {open: kotoha_01_normal_closed.png, closed: kotoha_01_normal_closed.png}
+    blink: kotoha_01_normal_closed.png
+    voice:
+      speed: 1.1
+      pitch: -0.02
+      voices: {aivisspeech: {name: null, candidates: [桜音, るな, 花音]}}
 
 guests:
   souta:
@@ -19,7 +36,22 @@ guests:
     role: 入社2年目の会社員
     topics: [税金, 手取り, 年末調整, 社会保険, 働き方]
     color: "#5b8fd9"
-    voice_candidates: [Lux, にせ]
+    position: right
+    asset_dir: souta
+    transparent_dir: transparent
+    face_dir: transparent
+    face_area: [300, 80, 700, 480]
+    expressions:
+      通常: souta_01_normal_closed.png
+      笑顔: souta_01_normal_closed.png
+      疑問: souta_01_normal_closed.png
+      驚き: souta_01_normal_closed.png
+      困り顔: souta_01_normal_closed.png
+      納得顔: souta_01_normal_closed.png
+      安心: souta_01_normal_closed.png
+    mouth: {open: souta_01_normal_closed.png, closed: souta_01_normal_closed.png}
+    blink: souta_01_normal_closed.png
+    voice: {voices: {aivisspeech: {name: null, candidates: [Lux, にせ]}}}
     fixed_traits: [短い茶髪, 白シャツとネイビーのカーディガン, 社員証, 源泉徴収票]
   keita:
     display_name: けいた
@@ -27,7 +59,22 @@ guests:
     role: 共働き・2児の親
     topics: [児童手当, 保育, 教育, 子育て支援]
     color: "#e08a4a"
-    voice_candidates: [fumifumi, 阿井田 茂]
+    position: right
+    asset_dir: keita
+    transparent_dir: transparent
+    face_dir: transparent
+    face_area: [300, 80, 700, 480]
+    expressions:
+      通常: keita_01_normal_closed.png
+      笑顔: keita_01_normal_closed.png
+      疑問: keita_01_normal_closed.png
+      驚き: keita_01_normal_closed.png
+      困り顔: keita_01_normal_closed.png
+      納得顔: keita_01_normal_closed.png
+      安心: keita_01_normal_closed.png
+    mouth: {open: keita_01_normal_closed.png, closed: keita_01_normal_closed.png}
+    blink: keita_01_normal_closed.png
+    voice: {voices: {aivisspeech: {name: null, candidates: [fumifumi, 阿井田 茂]}}}
     fixed_traits: [短い黒髪, ベージュのパーカー, エコバッグ, 保育園のお便り]
   chiyo:
     display_name: 千代
@@ -35,17 +82,34 @@ guests:
     role: 年金で暮らす元・社会科の先生
     topics: [年金, 医療, 介護, マイナ保険証]
     color: "#a0739c"
-    voice_candidates: [morioki（速さ0.9・高さを少し下げる）]
+    position: right
+    asset_dir: chiyo
+    transparent_dir: transparent
+    face_dir: transparent
+    face_area: [300, 80, 700, 480]
+    expressions:
+      通常: chiyo_01_normal_closed.png
+      笑顔: chiyo_01_normal_closed.png
+      疑問: chiyo_01_normal_closed.png
+      驚き: chiyo_01_normal_closed.png
+      困り顔: chiyo_01_normal_closed.png
+      納得顔: chiyo_01_normal_closed.png
+      安心: chiyo_01_normal_closed.png
+    mouth: {open: chiyo_01_normal_closed.png, closed: chiyo_01_normal_closed.png}
+    blink: chiyo_01_normal_closed.png
+    voice: {speed: 0.9, voices: {aivisspeech: {name: null, candidates: [morioki]}}}
     fixed_traits: [白髪のまとめ髪, 山吹のショール, 老眼鏡, スクラップ帳]
   # 2番目に用意する
   yui:
     display_name: ゆい
     role: 一人暮らしの大学生
     topics: [奨学金, 最低賃金, 若者向け制度]
+    color: "#ca6f95"
   komugi:
     display_name: こむぎ
     role: パン屋で働く・子ども1人
     topics: [物価, 消費税, インボイス]
+    color: "#b78342"
 
 # 質問役の共通の表情（怒り・あおる表情は作らない）
 guest_expressions: [通常, 笑顔, 疑問, 驚き, 困り顔, 納得顔, 安心]

@@ -15,19 +15,52 @@ class ScriptError(ValueError):
     """Invalid script, with source path and line number."""
 
 
-def load_characters(path):
+def _character(key, item, role, common_expressions=None):
+    if not isinstance(item, dict):
+        raise ValueError(f"{key}: キャラ設定はマッピングが必要です")
+    display_name = item.get("display_name")
+    expressions = item.get("expressions", common_expressions)
+    if not isinstance(display_name, str) or not display_name.strip():
+        raise ValueError(f"{key}: display_name が必要です")
+    if isinstance(expressions, list):
+        expressions = {name: None for name in expressions}
+    if not isinstance(expressions, dict) or "通常" not in expressions:
+        raise ValueError(f"{key}: expressions.通常 が必要です")
+    color = item.get("color")
+    if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        raise ValueError(f"{key}: color は #RRGGBB 形式が必要です")
+    result = dict(item)
+    result.update(key=key, role=role, expressions=expressions)
+    return display_name, result
+
+
+def load_characters(path, meta_path):
     with Path(path).open(encoding="utf-8") as stream:
         data = yaml.safe_load(stream)
     if not isinstance(data, dict):
         raise ValueError(f"{path}: キャラ設定はマッピングが必要です")
-    result = {}
-    for key in ("mirai", "hinata"):
-        item = data.get(key, {})
-        expected = {"mirai": "ミライ", "hinata": "ひなた"}[key]
-        if item.get("display_name") != expected or "通常" not in item.get("expressions", {}):
-            raise ValueError(f"{path}: {key} の display_name / expressions.通常 を確認してください")
-        result[expected] = item
-    return result
+    hosts, guests = data.get("host"), data.get("guests")
+    if not isinstance(hosts, dict) or not isinstance(guests, dict):
+        raise ValueError(f"{path}: host と guests が必要です")
+    try:
+        meta = json.loads(Path(meta_path).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{meta_path}: JSONが不正です") from exc
+    cast = meta.get("cast") if isinstance(meta, dict) else None
+    if not isinstance(cast, dict) or set(cast) != {"host", "guest"}:
+        raise ValueError(f"{meta_path}: cast には host と guest が必要です")
+    host_key, guest_key = cast["host"], cast["guest"]
+    if host_key not in hosts:
+        raise ValueError(f"{meta_path}: host の配役が未定義です: {host_key}")
+    if guest_key not in guests:
+        raise ValueError(f"{meta_path}: guest の配役が未定義です: {guest_key}")
+    selected = (
+        _character(host_key, hosts[host_key], "host"),
+        _character(guest_key, guests[guest_key], "guest", data.get("guest_expressions")),
+    )
+    if selected[0][0] == selected[1][0]:
+        raise ValueError(f"{path}: 配役2人の display_name が重複しています")
+    return dict(selected)
 
 
 def parse_script(path, characters, *, check_slides=True):
@@ -70,8 +103,9 @@ def parse_script(path, characters, *, check_slides=True):
             expression, motion = expression.split("|", 1)
             if motion not in MOTIONS:
                 fail(f"未定義の動き: {motion}")
-        if speaker not in ("ミライ", "ひなた") or speaker not in characters:
-            fail(f"不明な話者: {speaker}")
+        if speaker not in characters:
+            cast_names = "、".join(characters)
+            fail(f"配役外の話者です: {speaker}（この回の配役: {cast_names}）")
         if not text.strip():
             fail("セリフが空です")
         if expression not in characters[speaker]["expressions"]:
@@ -91,7 +125,11 @@ def main():
     parser.add_argument("--no-slide-check", action="store_true")
     args = parser.parse_args()
     try:
-        lines = parse_script(args.script, load_characters(args.characters), check_slides=not args.no_slide_check)
+        lines = parse_script(
+            args.script,
+            load_characters(args.characters, args.script.parent / "meta.json"),
+            check_slides=not args.no_slide_check,
+        )
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.exit(1, f"ERROR: {exc}\n")
     print(json.dumps(lines, ensure_ascii=False, indent=2))

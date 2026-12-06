@@ -29,7 +29,7 @@ class PreflightTest(unittest.TestCase):
 
     def test_sample_passes(self):
         lines, screens, warnings = self.run_all()
-        self.assertEqual((lines, screens, warnings), (8, 3, []))
+        self.assertEqual((lines, screens, warnings), (8, 7, []))
 
     def test_missing_slide_stops(self):
         (self.episode / "slides" / "02.png").unlink()

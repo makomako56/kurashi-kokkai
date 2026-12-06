@@ -91,7 +91,10 @@ class ScriptParserTests(unittest.TestCase):
     def test_sample_script_unchanged(self):
         lines = parse_script(ROOT / "episodes/ep000_sample/script.txt", self.characters, check_slides=False)
         self.assertEqual(len(lines), 8)
-        self.assertEqual([line["slide"] for line in lines], ["01"] * 3 + ["02"] * 3 + ["03"] * 2)
+        self.assertEqual(
+            [line["slide"] for line in lines],
+            ["01", "02", "03", "04", "05", "06", "07", "07"],
+        )
 
 
 if __name__ == "__main__":

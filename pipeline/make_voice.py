@@ -218,6 +218,28 @@ def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevo
     (output / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def write_recording_characters(characters, episode_output):
+    """Write the selected two-person cast for the recording player."""
+    roles = {character.get("role") for character in characters.values()}
+    if len(characters) != 2 or roles != {"host", "guest"}:
+        raise ValueError("録画用の配役は host と guest の2人が必要です")
+    episode_output = Path(episode_output)
+    episode_output.mkdir(parents=True, exist_ok=True)
+    target = episode_output / "characters.json"
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", dir=episode_output,
+                prefix=".characters-", suffix=".json", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(characters, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+        temporary.replace(target)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 def make_samples(catalog, client, output, gap):
     samples = []
     for voice in catalog:
@@ -291,6 +313,8 @@ def main():
             (staging / "engine.json").write_text(json.dumps({**engine, "version": client.request("/version"), "catalog": catalog,
                                                           "credit": credit}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             staging.rename(output)
+            if args.stage == "voice":
+                write_recording_characters(characters, output.parent)
         print(f"完了: {output}")
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, yaml.YAMLError, subprocess.CalledProcessError, wave.Error) as exc:
         parser.exit(1, f"ERROR: {exc}\n")

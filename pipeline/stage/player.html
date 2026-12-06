@@ -77,7 +77,7 @@ function animate(){if(active){const {item,who,expression,started}=active,elapsed
  requestAnimationFrame(animate)}
 (async()=>{
  const [characterResponse,timelineResponse,scriptResponse,engineResponse]=await Promise.all([
- fetch("../../tools/preview/characters.json"),fetch(`../../output/${ep}/voice/timeline.json`),fetch(`../../episodes/${ep}/script.txt`),fetch(`../../output/${ep}/voice/engine.json`)]);
+ fetch(`../../output/${ep}/characters.json`),fetch(`../../output/${ep}/voice/timeline.json`),fetch(`../../episodes/${ep}/script.txt`),fetch(`../../output/${ep}/voice/engine.json`)]);
  for(const response of [characterResponse,timelineResponse,scriptResponse,engineResponse])if(!response.ok)throw Error("required recording input is missing: "+response.url);
  CH=await characterResponse.json();timeline=await timelineResponse.json();
  const script=(await scriptResponse.text()).split(/\r?\n/),engine=await engineResponse.json();

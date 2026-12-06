@@ -1,0 +1,18 @@
+{
+  "main_text": "AIで一番\n儲かるのは？",
+  "sub_text": "ゴールドラッシュの法則",
+  "character": "chiyo",
+  "expression": "驚き",
+  "sub_character": "kotoha",
+  "sub_expression": "笑顔",
+  "accent": "#e5322d",
+  "lines": [
+    {"segments": [{"text": "AIで一番"}]},
+    {"segments": [{"text": "儲かるのは？", "color": "#ffb35c"}]},
+    {"segments": [{"text": "ゴールドラッシュの法則"}]}
+  ],
+  "characters": [
+    {"character": "chiyo", "expression": "驚き"},
+    {"character": "kotoha", "expression": "笑顔"}
+  ]
+}

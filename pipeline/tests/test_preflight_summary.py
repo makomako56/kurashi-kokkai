@@ -45,8 +45,9 @@ class PreflightTest(unittest.TestCase):
                 with self.assertRaisesRegex(preflight.PreflightError, "meta.json"):
                     self.run_all()
 
-    def test_meta_only_needed_for_all(self):
-        (self.episode / "meta.json").unlink()
+    def test_cast_is_needed_before_all_metadata_fields(self):
+        (self.episode / "meta.json").write_text(
+            json.dumps({"cast": {"host": "kotoha", "guest": "souta"}}), encoding="utf-8")
         self.assertEqual(preflight.run("ep000_sample", "video", root=self.root)[0], 8)
         with self.assertRaises(preflight.PreflightError):
             self.run_all()

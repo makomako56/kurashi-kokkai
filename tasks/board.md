@@ -9,7 +9,7 @@
 | K003 | 下書き一式と動画工場（ai-money から流用）を入れる | Claude | 完了 | Codex | 2026-12-05 最初のコミット。CI は作業依頼01が終わるまで失敗する見込み（キャラ名が直書きのため） |
 | K004 | 連絡板の Issue を作る | Claude | 完了 | 人 | Issue #1。作業依頼01・02・04を投稿済み（03は01の後）。 Codex が読みに来る仕組み（予定済みタスク）はオーナーが Codex アプリで設定 |
 | K005 | 作業依頼01：キャラの設定化と配役 | Codex | 未着手 | Claude | docs/作業依頼/01 |
-| K006 | 作業依頼02：Secrets 名の設定化 | Codex | 未着手 | Claude | docs/作業依頼/02 |
+| K006 | 作業依頼02：Secrets 名の設定化 | Codex | 承認待ち | Claude | docs/作業依頼/02 |
 | K007 | 作業依頼03：中立チェック | Codex | 未着手 | Claude | docs/作業依頼/03（01の後） |
 | K008 | 作業依頼04：画面部品 | Codex | 未着手 | Claude | docs/作業依頼/04 |
 | K009 | 立ち絵：4人の基本画像 | 人 | 完了 | Claude | 2026-12-05。透過済み assets/characters/*/transparent/ |

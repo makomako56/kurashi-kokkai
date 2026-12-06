@@ -43,10 +43,15 @@ def load_channel_id(root: Path) -> str:
         text = (root / "config/channel.yaml").read_text(encoding="utf-8")
     except OSError as exc:
         raise UploadError("config/channel.yamlを読めません") from exc
-    match = re.search(r"^channel_id:\s*['\"]?(UC[A-Za-z0-9_-]+)['\"]?\s*$", text, re.MULTILINE)
+    match = re.search(
+        r"""^channel_id:[ \t]*(?P<quote>['"]?)(?P<id>UC[A-Za-z0-9_-]+)(?P=quote)"""
+        r"(?:[ \t]+#[^\r\n]*)?[ \t]*$",
+        text,
+        re.MULTILINE,
+    )
     if not match:
         raise UploadError("config/channel.yamlのchannel_idが不正です")
-    return match.group(1)
+    return match.group("id")
 
 
 def build_body(root: Path, episode: str, *, now: datetime | None = None) -> dict:

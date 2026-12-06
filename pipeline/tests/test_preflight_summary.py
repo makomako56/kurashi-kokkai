@@ -20,6 +20,8 @@ class PreflightTest(unittest.TestCase):
         shutil.copytree(ROOT / "assets" / "characters", self.root / "assets" / "characters")
         shutil.copytree(ROOT / "episodes" / "ep000_sample", self.root / "episodes" / "ep000_sample")
         self.episode = self.root / "episodes" / "ep000_sample"
+        script = (self.episode / "script.txt").read_text(encoding="utf-8")
+        (self.episode / "script.txt").write_text(script + "\n# 段階語: 提出\n", encoding="utf-8")
 
     def tearDown(self):
         self.temp.cleanup()

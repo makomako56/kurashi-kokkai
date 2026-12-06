@@ -7,8 +7,8 @@
 *{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000}
 iframe,.slideimg{position:absolute;inset:0;width:1920px;height:1080px;border:0}.slideimg{display:none;object-fit:contain;background:#fff}
 .ch{position:absolute;bottom:0;height:560px;transition:filter .2s}.dim{filter:brightness(.82)}
-.mirai{left:-10px}.hinata{right:0}
-body[data-layout=scene] .mirai{left:560px;height:640px}body[data-layout=scene] .hinata{right:520px;height:640px}
+.role-host{left:-10px}.role-guest{right:0}
+body[data-layout=scene] .role-host{left:560px;height:640px}body[data-layout=scene] .role-guest{right:520px;height:640px}
 .bob{animation:bob 2.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-5px)}}
 .m-ぴょん{animation:hop .3s ease-out}@keyframes hop{50%{transform:translateY(-16px)}}
 .m-びくっ{animation:jolt .4s}@keyframes jolt{20%{transform:scale(.96)}40%{transform:translateX(-6px)}60%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
@@ -25,23 +25,32 @@ body[data-credit="true"] .credit{display:flex}
 </style>
 <body>
 <iframe id="pg"></iframe><img class="slideimg" id="slideimg" alt="">
-<img class="ch mirai bob" id="mirai"><img class="ch hinata bob" id="hinata">
+<div id="characters"></div>
 <div class="sub" id="sub"><div class="face"><img id="face"></div><div class="txt" id="txt"></div></div>
 <div class="credit" id="credit"></div>
 <script>
 "use strict";
 const params=new URLSearchParams(location.search),ep=params.get("ep");
-const pg=document.getElementById("pg"),slideimg=document.getElementById("slideimg"),mirai=document.getElementById("mirai"),hinata=document.getElementById("hinata");
+const pg=document.getElementById("pg"),slideimg=document.getElementById("slideimg"),characterLayer=document.getElementById("characters");
 const sub=document.getElementById("sub"),face=document.getElementById("face"),txt=document.getElementById("txt"),credit=document.getElementById("credit");
 if(!/^[a-zA-Z0-9_-]+$/.test(ep||""))throw Error("invalid episode");
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const IMG={ミライ:"../../assets/characters/mirai/transparent/",ひなた:"../../assets/characters/hinata/transparent/"};
 const normalTag=tag=>{const [expression,motion]=String(tag||"通常").split("|");return {expression:expression||"通常",motion:motion||"ぴょん"}};
 let CH,timeline=[],active=null,origin=null;
 // 確認用の静止画のために、画面・段階が切り替わった時刻（録画の0秒基準）を記録する
 window.__events=[];
 function mark(screen,step){window.__events.push({screen,step,t:(performance.now()-origin)/1000})}
-const chars={ミライ:document.getElementById("mirai"),ひなた:document.getElementById("hinata")};
+const chars={};
+const imageRoot=character=>`../../assets/characters/${character.asset_dir||character.key}/`;
+function expressionUrl(who,expression){return imageRoot(CH[who])+(CH[who].transparent_dir||"transparent")+"/"+CH[who].expressions[expression]}
+function setupCharacters(){
+ for(const [who,character] of Object.entries(CH)){
+  if(!["host","guest"].includes(character.role))throw Error("invalid character role: "+who);
+  const image=document.createElement("img");image.className=`ch role-${character.role} bob`;image.alt=who;
+  image.src=expressionUrl(who,"通常");characterLayer.appendChild(image);chars[who]=image;
+ }
+ if(Object.keys(chars).length!==2)throw Error("cast must contain exactly two people");
+}
 function setStep(k){if(pg.style.display==="none")return;pg.contentDocument.querySelectorAll("[data-step]").forEach(e=>{if(+e.dataset.step<=k&&!e.classList.contains("show"))e.classList.add("show")})}
 async function loadPage({kind,n}){
  if(kind==="スライド"){ // 旧書式：slides/NN.png を全面に表示（段階表示なし）
@@ -53,27 +62,27 @@ function setText(value){value=String(value);if(!value.includes("／")&&value.len
  txt.replaceChildren();String(value).split("／").forEach((part,index)=>{if(index)txt.append(document.createElement("br"));txt.append(document.createTextNode(part))})}
 async function waitUntil(seconds,origin){while((performance.now()-origin)/1000<seconds)await sleep(Math.min(25,Math.max(1,(seconds-(performance.now()-origin)/1000)*1000)))}
 function showLine(item,source){
- const match=source.match(/^(ミライ|ひなた)「(.*)」(?:\{(.*)\})?$/);if(!match)throw Error("script line does not match timeline line "+item.line);
- const [,,text,tag]=match,who=item.speaker,me=chars[who],other=chars[who==="ミライ"?"ひなた":"ミライ"];
+ const match=source.match(/^([^「]+)「(.*)」(?:\{(.*)\})?$/);if(!match)throw Error("script line does not match timeline line "+item.line);
+ const [,,text,tag]=match,who=item.speaker,me=chars[who],other=Object.entries(chars).find(([name])=>name!==who)?.[1];
  if(!me)throw Error("unknown speaker "+who);
  const {expression,motion}=normalTag(tag),safeExpression=CH[who].expressions[expression]?expression:"通常";
  active={item,who,expression:safeExpression,started:performance.now()};
  me.classList.remove("dim");other.classList.add("dim");me.className=me.className.replace(/ m-\S+/g,"");void me.offsetWidth;me.classList.add("m-"+motion);
- me.src=IMG[who]+CH[who].expressions[safeExpression];sub.style.setProperty("--c",who==="ミライ"?"#2f4a8a":"#f08a3c");
- face.src=me.src.replace('/transparent/','/face/');setText(text);
+ me.src=expressionUrl(who,safeExpression);sub.style.setProperty("--c",CH[who].color);
+ face.src=imageRoot(CH[who])+(CH[who].face_dir||"face")+"/"+CH[who].expressions[safeExpression];setText(text);
 }
 function animate(){if(active){const {item,who,expression,started}=active,elapsed=(performance.now()-started)/1000,env=item.envelope;
  if(expression==="通常"){let open;if(Array.isArray(env)&&env.length){const fps=Number(item.envelope_fps)||30;open=Number(env[Math.min(env.length-1,Math.floor(elapsed*fps))]||0)>.012}else open=Math.floor(elapsed*7)%2===0;
- chars[who].src=IMG[who]+CH[who].mouth[open?"open":"closed"]}}
+ chars[who].src=imageRoot(CH[who])+(CH[who].transparent_dir||"transparent")+"/"+CH[who].mouth[open?"open":"closed"]}}
  requestAnimationFrame(animate)}
 (async()=>{
  const [characterResponse,timelineResponse,scriptResponse,engineResponse]=await Promise.all([
- fetch("../../tools/preview/characters.json"),fetch(`../../output/${ep}/voice/timeline.json`),fetch(`../../episodes/${ep}/script.txt`),fetch(`../../output/${ep}/voice/engine.json`)]);
+ fetch(`../../output/${ep}/characters.json`),fetch(`../../output/${ep}/voice/timeline.json`),fetch(`../../episodes/${ep}/script.txt`),fetch(`../../output/${ep}/voice/engine.json`)]);
  for(const response of [characterResponse,timelineResponse,scriptResponse,engineResponse])if(!response.ok)throw Error("required recording input is missing: "+response.url);
  CH=await characterResponse.json();timeline=await timelineResponse.json();
  const script=(await scriptResponse.text()).split(/\r?\n/),engine=await engineResponse.json();
  if(!timeline.length)throw Error("timeline is empty");
- mirai.src=IMG.ミライ+CH.ミライ.expressions["通常"];hinata.src=IMG.ひなた+CH.ひなた.expressions["通常"];
+ setupCharacters();
  requestAnimationFrame(animate);
  let cursor=0,page=null,screen=null,step=1;origin=performance.now();window.__origin=performance.timeOrigin+origin;
  for(const item of timeline){
@@ -87,9 +96,9 @@ function animate(){if(active){const {item,who,expression,started}=active,elapsed
    await waitUntil(Number(item.end),origin);active=null;
  }
  const end=Math.max(...timeline.map(item=>Number(item.end)));
- await waitUntil(end,origin);document.body.dataset.credit="true";credit.textContent="音声：AivisSpeech（まお・コハク）";
+ await waitUntil(end,origin);document.body.dataset.credit="true";credit.textContent=engine.credit;
  await waitUntil(end+2,origin);document.title="done";
 })().catch(error=>{document.title="error";document.body.dataset.error=error.message;console.error(error)});
-(async()=>{while(true){await sleep(2800+Math.random()*1600);if(!CH)continue;for(const [who,el] of Object.entries(chars)){if(el.src.endsWith(CH[who].expressions["通常"])){el.src=IMG[who]+CH[who].blink;await sleep(110);if(!active||active.who!==who||active.expression==="通常")el.src=IMG[who]+CH[who].expressions["通常"]}}}})();
+(async()=>{while(true){await sleep(2800+Math.random()*1600);if(!CH)continue;for(const [who,el] of Object.entries(chars)){if(el.src.endsWith(CH[who].expressions["通常"])){el.src=imageRoot(CH[who])+(CH[who].transparent_dir||"transparent")+"/"+CH[who].blink;await sleep(110);if(!active||active.who!==who||active.expression==="通常")el.src=expressionUrl(who,"通常")}}}})();
 </script>
 </body>

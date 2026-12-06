@@ -8,6 +8,7 @@ import yaml
 
 from pipeline.make_thumbnail import MAX_BYTES, ROOT, render, validate_input, verify_png
 from pipeline.publish_review import validate_source
+from pipeline.script_parser import load_characters
 
 
 class ThumbnailTests(unittest.TestCase):
@@ -15,20 +16,23 @@ class ThumbnailTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        image = self.root / "assets/characters/mirai/transparent/mirai_08_smug.png"
+        image = self.root / "assets/characters/souta/transparent/souta_surprised.png"
         image.parent.mkdir(parents=True)
         image.write_bytes(b"image")
-        sub_image = self.root / "assets/characters/hinata/transparent/hinata_06_surprised.png"
+        sub_image = self.root / "assets/characters/kotoha/transparent/kotoha_smile.png"
         sub_image.parent.mkdir(parents=True)
         sub_image.write_bytes(b"image")
-        default_sub_image = sub_image.with_name("hinata_01_normal_closed.png")
+        default_sub_image = sub_image.with_name("kotoha_normal.png")
         default_sub_image.write_bytes(b"image")
         font = self.root / "assets/fonts/font.woff2"
         font.parent.mkdir(parents=True)
         font.write_bytes(b"font")
         self.characters = {
-            "mirai": {"expressions": {"ドヤ顔": image.name}},
-            "hinata": {"expressions": {"通常": default_sub_image.name, "驚き": sub_image.name}},
+            "ことは": {"key": "kotoha", "role": "host", "asset_dir": "kotoha",
+                    "face_area": [95, 25, 245, 215],
+                    "expressions": {"通常": default_sub_image.name, "笑顔": sub_image.name}},
+            "そうた": {"key": "souta", "role": "guest", "asset_dir": "souta",
+                    "face_area": [90, 20, 250, 210], "expressions": {"驚き": image.name}},
         }
         self.style = {
             "font_file": "assets/fonts/font.woff2",
@@ -41,35 +45,35 @@ class ThumbnailTests(unittest.TestCase):
                        "sub_character_bottom": -45},
         }
         self.data = {"main_text": "AIが混む裏で\n稼ぐ日本企業", "sub_text": "ディスコって何者？",
-                     "character": "mirai", "expression": "ドヤ顔", "accent": "#e5322d"}
+                     "character": "souta", "expression": "驚き", "accent": "#e5322d"}
 
     def test_input_validation_and_asset_lookup(self):
         result = validate_input(self.data, self.characters, self.style, self.root)
         self.assertEqual(result["main_lines"], ["AIが混む裏で", "稼ぐ日本企業"])
-        self.assertEqual(result["image_url"], "/assets/characters/mirai/transparent/mirai_08_smug.png")
+        self.assertEqual(result["image_url"], "/assets/characters/souta/transparent/souta_surprised.png")
         self.assertEqual(result["character_faces"],
-                         [[95, 25, 245, 215], [90, 20, 250, 210]])
+                         [[90, 20, 250, 210], [95, 25, 245, 215]])
         self.assertEqual(result["character_urls"][1],
-                         "/assets/characters/hinata/transparent/hinata_01_normal_closed.png")
+                         "/assets/characters/kotoha/transparent/kotoha_normal.png")
         self.assertIsNone(result["sub_image_url"])
         for changed in ({"accent": "red"}, {"expression": "未定義"},
-                        {"main_text": "長" * 11}, {"sub_text": ""}, {"character": "../mirai"},
+                        {"main_text": "長" * 11}, {"sub_text": ""}, {"character": "../souta"},
                         {"character": []}, {"expression": []}):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 validate_input({**self.data, **changed}, self.characters, self.style, self.root)
-        image = self.root / "assets/characters/mirai/transparent/mirai_08_smug.png"
+        image = self.root / "assets/characters/souta/transparent/souta_surprised.png"
         image.unlink()
         with self.assertRaisesRegex(ValueError, "素材がありません"):
             validate_input(self.data, self.characters, self.style, self.root)
 
     def test_optional_second_character(self):
-        data = {**self.data, "sub_character": "hinata", "sub_expression": "驚き"}
+        data = {**self.data, "sub_character": "kotoha", "sub_expression": "笑顔"}
         result = validate_input(data, self.characters, self.style, self.root)
         self.assertEqual(
             result["sub_image_url"],
-            "/assets/characters/hinata/transparent/hinata_06_surprised.png")
+            "/assets/characters/kotoha/transparent/kotoha_smile.png")
         self.assertEqual(result["character_faces"],
-                         [[95, 25, 245, 215], [90, 20, 250, 210]])
+                         [[90, 20, 250, 210], [95, 25, 245, 215]])
 
     def test_v3_face_areas_follow_character_order(self):
         data = {
@@ -80,8 +84,8 @@ class ThumbnailTests(unittest.TestCase):
                 {"segments": [{"text": "儲かる!?", "color": "#ffe14a"}]},
             ],
             "characters": [
-                {"character": "hinata", "expression": "驚き"},
-                {"character": "mirai", "expression": "ドヤ顔"},
+                {"character": "kotoha", "expression": "笑顔"},
+                {"character": "souta", "expression": "驚き"},
             ],
         }
         result = validate_input(data, self.characters, self.style, self.root)
@@ -90,9 +94,9 @@ class ThumbnailTests(unittest.TestCase):
 
     def test_invalid_second_character(self):
         for changed in (
-                {"sub_character": "unknown", "sub_expression": "驚き"},
-                {"sub_character": "mirai", "sub_expression": "ドヤ顔"},
-                {"sub_character": "hinata"}):
+                {"sub_character": "unknown", "sub_expression": "笑顔"},
+                {"sub_character": "souta", "sub_expression": "驚き"},
+                {"sub_character": "kotoha"}):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 validate_input({**self.data, **changed}, self.characters, self.style, self.root)
 
@@ -131,8 +135,9 @@ class ThumbnailTests(unittest.TestCase):
             ["node", "-e", "require('playwright')"], capture_output=True, text=True).returncode == 0
         if not available:
             self.skipTest("Playwright is not installed")
-        data = yaml.safe_load((ROOT / "episodes/ep001_disco/thumbnail.json").read_text())
-        characters = yaml.safe_load((ROOT / "config/characters.yaml").read_text())
+        episode = ROOT / "episodes/ep000_sample"
+        data = yaml.safe_load((episode / "thumbnail.json").read_text())
+        characters = load_characters(ROOT / "config/characters.yaml", episode / "meta.json")
         style = yaml.safe_load((ROOT / "config/thumbnail_style.yaml").read_text())
         payload = validate_input(data, characters, style)
         payload["character_faces"] = [[0, 0, 2000, 2000], [0, 0, 2000, 2000]]

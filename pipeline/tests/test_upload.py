@@ -39,7 +39,7 @@ class UploadTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         (self.root / "config").mkdir()
-        (self.root / "config/channel.yaml").write_text("channel_id: UCexpected\n", encoding="utf-8")
+        (self.root / "config/channel.yaml").write_text("channel_id: UCexpected  # public channel ID\n", encoding="utf-8")
         self.episode = self.root / "episodes/ep000_sample"
         self.episode.mkdir(parents=True)
         (self.episode / "meta.json").write_text(json.dumps({
@@ -147,9 +147,12 @@ class UploadTests(unittest.TestCase):
         self.assertEqual([name for name, _ in client.calls], ["channels"])
 
     def test_missing_secrets_names_only(self):
-        with self.assertRaisesRegex(upload.UploadError, "YT_CLIENT_ID") as context:
-            upload.access_token({})
-        self.assertNotIn("not-a-real-token", str(context.exception))
+        with patch.object(upload, "_request") as request:
+            with self.assertRaises(upload.UploadError) as context:
+                upload.access_token({"YT_CLIENT_SECRET": "not-a-real-token"})
+        request.assert_not_called()
+        self.assertEqual(str(context.exception),
+                         "GitHub Secretsがありません: YT_CLIENT_ID, YT_REFRESH_TOKEN")
 
     def test_cli_dry_run_output(self):
         approval = json.loads(self.approval.read_text(encoding="utf-8"))

@@ -49,11 +49,11 @@ on:
         type: boolean
         default: false
     secrets:
-      YT_CLIENT_ID:
+      KURASHI_YT_CLIENT_ID:
         required: false
-      YT_CLIENT_SECRET:
+      KURASHI_YT_CLIENT_SECRET:
         required: false
-      YT_REFRESH_TOKEN:
+      KURASHI_YT_REFRESH_TOKEN:
         required: false
 
 permissions:
@@ -276,9 +276,9 @@ jobs:
         id: upload
         if: env.STAGE == 'all' && inputs.do_upload
         env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.KURASHI_YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.KURASHI_YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.KURASHI_YT_REFRESH_TOKEN }}
         run: >-
           python -m pipeline.upload --episode "$EPISODE"
           --do-upload "$DO_UPLOAD"
@@ -370,9 +370,9 @@ jobs:
       - name: Check YouTube connection and channel
         if: env.STAGE == 'upload_check'
         env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.KURASHI_YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.KURASHI_YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.KURASHI_YT_REFRESH_TOKEN }}
         run: python -m pipeline.upload --episode "$EPISODE" --check
       - name: Check upload inputs and write temporary approval
         if: env.STAGE == 'upload'
@@ -425,9 +425,9 @@ jobs:
       - name: Upload approved episode
         if: env.STAGE == 'upload'
         env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
-          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
-          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.KURASHI_YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.KURASHI_YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.KURASHI_YT_REFRESH_TOKEN }}
         run: >-
           python -m pipeline.upload --episode "$EPISODE"
           --video upload-input/video/video.mp4

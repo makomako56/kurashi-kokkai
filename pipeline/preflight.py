@@ -25,7 +25,8 @@ class PreflightError(ValueError):
 
 def check_script(episode_dir, root=ROOT):
     """台本の形式と、[画面]/[スライド] のファイルの有無。セリフ数と画面数を返す。"""
-    characters = load_characters(root / "config" / "characters.yaml")
+    characters = load_characters(
+        root / "config" / "characters.yaml", episode_dir / "meta.json")
     try:
         lines = parse_script(episode_dir / "script.txt", characters)
     except (ScriptError, OSError) as exc:
@@ -64,7 +65,8 @@ def check_meta(episode_dir):
 def check_thumbnail(episode_dir, root=ROOT):
     try:
         data = json.loads((episode_dir / "thumbnail.json").read_text(encoding="utf-8"))
-        characters = yaml.safe_load((root / "config" / "characters.yaml").read_text(encoding="utf-8"))
+        characters = load_characters(
+            root / "config" / "characters.yaml", episode_dir / "meta.json")
         style = yaml.safe_load((root / "config" / "thumbnail_style.yaml").read_text(encoding="utf-8"))
         validate_input(data, characters, style, root=root)
     except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError) as exc:

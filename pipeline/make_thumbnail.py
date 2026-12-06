@@ -12,6 +12,8 @@ from threading import Thread
 
 import yaml
 
+from pipeline.script_parser import load_characters
+
 ROOT = Path(__file__).resolve().parent.parent
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 2_000_000
@@ -21,10 +23,6 @@ OPTIONAL_FIELDS = {"sub_character", "sub_expression"}
 V3_FIELDS = {"lines", "characters"}
 COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
 EPISODE = re.compile(r"ep[0-9]+_[\w-]+\Z")
-FACE_AREAS = {
-    "mirai": [95, 25, 245, 215],
-    "hinata": [90, 20, 250, 210],
-}
 
 
 def asset_url(root, relative):
@@ -40,6 +38,24 @@ def asset_url(root, relative):
 
 
 def validate_input(data, characters, style, root=ROOT):
+    by_key = {item["key"]: item for item in characters.values()}
+    host = next((item for item in characters.values() if item["role"] == "host"), None)
+    guest = next((item for item in characters.values() if item["role"] == "guest"), None)
+    if not host or not guest or len(characters) != 2:
+        raise ValueError("配役は host と guest の2人が必要です")
+
+    def character_asset(item, image_name):
+        asset_dir = item.get("asset_dir", item["key"])
+        transparent_dir = item.get("transparent_dir", "transparent")
+        return asset_url(root, f"assets/characters/{asset_dir}/{transparent_dir}/{image_name}")
+
+    def face_area(item):
+        area = item.get("face_area")
+        if (not isinstance(area, list) or len(area) != 4 or
+                any(type(value) is not int or value < 0 for value in area)):
+            raise ValueError(f'{item["key"]}: face_area は非負整数4個が必要です')
+        return area
+
     if (not isinstance(data, dict) or not REQUIRED_FIELDS.issubset(data) or
             not set(data).issubset(REQUIRED_FIELDS | OPTIONAL_FIELDS | V3_FIELDS)):
         raise ValueError("thumbnail.json には main_text、sub_text、character、expression、accent が必要です")
@@ -58,55 +74,55 @@ def validate_input(data, characters, style, root=ROOT):
     if not isinstance(accent, str) or not COLOR.fullmatch(accent):
         raise ValueError("accent は #RRGGBB 形式が必要です")
     character = data["character"]
-    if not isinstance(character, str) or character not in ("mirai", "hinata") or character not in characters:
+    if not isinstance(character, str) or character not in by_key:
         raise ValueError(f"未定義のキャラです: {character}")
+    if character != guest["key"]:
+        raise ValueError("サムネのメインキャラはこの回の guest を指定してください")
     expression = data["expression"]
-    images = characters[character].get("expressions", {})
+    images = by_key[character].get("expressions", {})
     if not isinstance(expression, str) or expression not in images or not isinstance(images[expression], str):
         raise ValueError(f"未定義の表情または画像です: {expression}")
     image_name = images[expression]
     if Path(image_name).name != image_name or not image_name.endswith(".png"):
         raise ValueError("キャラ画像名が不正です")
-    image_url = asset_url(root, f"assets/characters/{character}/transparent/{image_name}")
+    image_url = character_asset(by_key[character], image_name)
     sub_image_url = None
     if "sub_character" in data:
         sub_character = data["sub_character"]
-        if (not isinstance(sub_character, str) or sub_character not in ("mirai", "hinata") or
-                sub_character not in characters or sub_character == character):
+        if (not isinstance(sub_character, str) or sub_character not in by_key or
+                sub_character != host["key"]):
             raise ValueError(f"未定義またはメインと同じサブキャラです: {sub_character}")
         sub_expression = data["sub_expression"]
-        sub_images = characters[sub_character].get("expressions", {})
+        sub_images = by_key[sub_character].get("expressions", {})
         if (not isinstance(sub_expression, str) or sub_expression not in sub_images or
                 not isinstance(sub_images[sub_expression], str)):
             raise ValueError(f"未定義のサブキャラ表情または画像です: {sub_expression}")
         sub_image_name = sub_images[sub_expression]
         if Path(sub_image_name).name != sub_image_name or not sub_image_name.endswith(".png"):
             raise ValueError("サブキャラ画像名が不正です")
-        sub_image_url = asset_url(
-            root, f"assets/characters/{sub_character}/transparent/{sub_image_name}")
+        sub_image_url = character_asset(by_key[sub_character], sub_image_name)
     has_v3_lines = "lines" in data
     has_v3_characters = "characters" in data
     if has_v3_lines != has_v3_characters:
         raise ValueError("v3 の lines と characters は両方指定してください")
     v3_lines = None
     character_urls = [image_url]
-    character_faces = [FACE_AREAS[character]]
+    character_faces = [face_area(by_key[character])]
     if sub_image_url:
         character_urls.append(sub_image_url)
-        character_faces.append(FACE_AREAS[data["sub_character"]])
+        character_faces.append(face_area(by_key[data["sub_character"]]))
     else:
         # v3 thumbnails always show both people. Keep old thumbnail.json files
         # compatible by supplying the other character's default expression.
-        partner = "hinata" if character != "hinata" else "mirai"
-        partner_images = characters.get(partner, {}).get("expressions", {})
+        partner = host["key"]
+        partner_images = host.get("expressions", {})
         partner_image = partner_images.get("通常")
         if not isinstance(partner_image, str):
             raise ValueError(f"既定の表情がありません: {partner}")
         if Path(partner_image).name != partner_image or not partner_image.endswith(".png"):
             raise ValueError("既定のキャラ画像名が不正です")
-        character_urls.append(asset_url(
-            root, f"assets/characters/{partner}/transparent/{partner_image}"))
-        character_faces.append(FACE_AREAS[partner])
+        character_urls.append(character_asset(host, partner_image))
+        character_faces.append(face_area(host))
     if has_v3_lines:
         raw_lines = data["lines"]
         if not isinstance(raw_lines, list) or not 3 <= len(raw_lines) <= 4:
@@ -140,27 +156,26 @@ def validate_input(data, characters, style, root=ROOT):
         specs = data["characters"]
         if not isinstance(specs, list) or len(specs) != 2:
             raise ValueError("characters は異なる2人を指定してください")
-        character_urls = []
-        character_faces = []
-        names = []
+        selected = {}
         for spec in specs:
             if not isinstance(spec, dict) or set(spec) != {"character", "expression"}:
                 raise ValueError("characters には character と expression を指定してください")
             name, face = spec["character"], spec["expression"]
-            if not isinstance(name, str) or name not in ("mirai", "hinata") or name not in characters:
+            if not isinstance(name, str) or name not in by_key:
                 raise ValueError(f"未定義のキャラです: {name}")
-            images = characters[name].get("expressions", {})
+            images = by_key[name].get("expressions", {})
             if not isinstance(face, str) or face not in images or not isinstance(images[face], str):
                 raise ValueError(f"未定義の表情または画像です: {face}")
             image_name = images[face]
             if Path(image_name).name != image_name or not image_name.endswith(".png"):
                 raise ValueError("キャラ画像名が不正です")
-            names.append(name)
-            character_urls.append(asset_url(
-                root, f"assets/characters/{name}/transparent/{image_name}"))
-            character_faces.append(FACE_AREAS[name])
-        if len(set(names)) != 2:
-            raise ValueError("characters は異なる2人を指定してください")
+            selected[name] = image_name
+        if set(selected) != {host["key"], guest["key"]}:
+            raise ValueError("characters はこの回の host と guest を指定してください")
+        # The guest is always the large main figure; the host is the smaller support figure.
+        character_urls = [character_asset(guest, selected[guest["key"]]),
+                          character_asset(host, selected[host["key"]])]
+        character_faces = [face_area(guest), face_area(host)]
     if not isinstance(style, dict) or not isinstance(style.get("font_file"), str):
         raise ValueError("thumbnail_style.yaml の font_file が必要です")
     font_url = asset_url(root, style["font_file"])
@@ -224,11 +239,11 @@ body{position:relative;font-family:Maru,sans-serif;font-weight:900;background:#2
 .grid{position:absolute;inset:0;background:linear-gradient(rgba(120,170,255,.10) 2px,transparent 2px) 0 0/48px 48px,linear-gradient(90deg,rgba(120,170,255,.10) 2px,transparent 2px) 0 0/48px 48px}
 .glow{position:absolute;right:-80px;bottom:-120px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(255,170,60,.45),transparent 62%)}
 .side{position:absolute;right:0;top:0;width:70px;height:720px;display:flex;align-items:center;justify-content:center}.side span{writing-mode:vertical-rl;color:#fff;font-size:30px;letter-spacing:.12em;white-space:nowrap}.side b{color:#ffb35c}
-.character{position:absolute;filter:drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(0 10px 18px rgba(0,0,0,.5))}.main{left:826px;top:45px;height:800px}.sub-character{left:603px;top:273px;height:760px}
+.character{position:absolute;filter:drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(0 10px 18px rgba(0,0,0,.5))}.main{left:826px;top:45px;height:800px}.sub-character{left:650px;top:330px;height:400px}
 .box{position:absolute;left:30px;transform:skew(-7deg);white-space:nowrap;line-height:1;z-index:2}.box>span{display:inline-block;transform:skew(7deg)}
 .b1{top:34px;background:#fff;padding:12px 24px 16px;font-size:66px;color:#141c3a;border-radius:6px}.b2{top:150px;padding:0 10px;font-size:130px;color:#fff;letter-spacing:-.05em;paint-order:stroke fill;-webkit-text-stroke:20px #141c3a;filter:drop-shadow(0 8px 0 #000)}
 .b3{top:318px;font-size:150px;color:#fff;letter-spacing:-.05em;padding:0 10px;paint-order:stroke fill;-webkit-text-stroke:20px #141c3a;filter:drop-shadow(0 8px 0 #000)}.b4{top:540px;background:#141c3a;border:5px solid #fff;padding:12px 22px 16px;font-size:48px;color:#fff;border-radius:8px}.b4>span>span+span{margin-left:.25em}
-</style><body><div class="card"><div class="grid"></div><div class="glow"></div><img id="person1" class="character main" alt=""><img id="person2" class="character sub-character" alt=""><div id="copy"></div></div><div class="side"><span>ミライ先生の<b>AI</b>マネー教室</span></div></body></html>`, {waitUntil:"load"});
+</style><body><div class="card"><div class="grid"></div><div class="glow"></div><img id="person1" class="character main" alt=""><img id="person2" class="character sub-character" alt=""><div id="copy"></div></div><div class="side"><span>法案、<b>3行</b>で頼む。</span></div></body></html>`, {waitUntil:"load"});
     await page.evaluate(async data => {
       const font=new FontFace("Maru",'url("'+data.font_url+'")',{weight:"900"});
       document.fonts.add(await font.load());await document.fonts.ready;
@@ -327,7 +342,7 @@ def main():
         if output.exists():
             raise ValueError(f"出力先が既にあります: {output}")
         data = json.loads((episode / "thumbnail.json").read_text(encoding="utf-8"))
-        characters = yaml.safe_load((ROOT / "config/characters.yaml").read_text(encoding="utf-8"))
+        characters = load_characters(ROOT / "config/characters.yaml", episode / "meta.json")
         style = yaml.safe_load((ROOT / "config/thumbnail_style.yaml").read_text(encoding="utf-8"))
         payload = validate_input(data, characters, style)
         output.parent.mkdir(parents=True, exist_ok=True)

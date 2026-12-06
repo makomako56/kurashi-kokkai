@@ -14,7 +14,7 @@
 | K008 | 作業依頼04：画面部品 | Codex | 差し戻し | Claude | docs/作業依頼/04。PR #4。2026-12-06 レビュー：テンプレート OK。サンプルの show 外し・ファイル名 NN.html・出典を「サンプル（架空）」に、main 追従（board.md の衝突解消）して台本へ組み込み静止画確認 |
 | K009 | 立ち絵：4人の基本画像 | 人 | 完了 | Claude | 2026-12-05。透過済み assets/characters/*/transparent/ |
 | K010 | 立ち絵：口開き・まばたき・主な表情 | 人 | 未着手 | Claude | docs/Gemini指示_キャラクター.md の優先順位どおり |
-| K011 | 声の聞き比べ（stage=voice_samples） | Claude | 未着手 | 人 | 01 完了で着手可。いまの voice_samples は ai-money の汎用リスト → 次の巡回でキャラごとの候補（docs/利用規約メモ.md）に合うか確認 |
+| K011 | 声の聞き比べ（stage=voice_samples） | Claude | 作業中 | Codex | 2026-12-06 確認：voice_engine.yaml の追加モデルとサンプル文が ai-money のまま（候補6人が入っておらず、外した凛音エル・まいが入っている）。docs/作業依頼/05 を作成。03・04 のどちらかが終わったら #1 で依頼（同時2件まで）→ マージ後に Claude が実行 |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 完了 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md | 2026-12-05 オーナーが登録（Analysis teniss の Google Cloud「My First Project」、OAuth アプリ kurashi-kokkai・本番環境。Playground で「法案、3行で頼む。」@houan-3gyou を確認済み）。接続確認（upload_check）は作業依頼02のマージ後
 | K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 未着手 | 人 | 01〜04の後 |
 | K015 | Claude の毎時の巡回（スケジュールタスク） | Claude | 完了 | | 2026-12-05 作成。毎時53分。手順 docs/自動連携_Claude巡回手順.md |

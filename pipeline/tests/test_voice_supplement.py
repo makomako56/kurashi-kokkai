@@ -22,7 +22,7 @@ class VoiceSupplementTests(unittest.TestCase):
                                     {"pause_mora": {"vowel_length": 0.4}}, {"pause_mora": None}]}
         client = SpeechEngine("http://localhost", "voicevox")
         client.request = Mock(side_effect=[query, b"audio"])
-        client.synthesize("はい", 29, 1.1, -0.02, **voice_settings({}, "ミライ"))
+        client.synthesize("はい", 29, 1.1, -0.02, **voice_settings({}, "ことは", "host"))
         body = client.request.call_args.kwargs["body"]
         self.assertAlmostEqual(body["accent_phrases"][0]["pause_mora"]["vowel_length"], 0.28)
         self.assertEqual(body["accent_phrases"][1]["pause_mora"]["vowel_length"], 0.5)
@@ -41,14 +41,14 @@ class VoiceSupplementTests(unittest.TestCase):
 
     def test_large_aivis_id_is_resolved_by_name(self):
         catalog = [{"name": "まお", "style": "おちつき", "id": 1876543210}]
-        self.assertEqual(resolve_voice({"name": "まお/おちつき"}, catalog, "ミライ", "aivisspeech")["id"], 1876543210)
+        self.assertEqual(resolve_voice({"name": "まお/おちつき"}, catalog, "ことは", "aivisspeech")["id"], 1876543210)
 
     def test_defaults_and_invalid_settings(self):
-        self.assertEqual(voice_settings({}, "ミライ")["intonation"], 1.2)
-        self.assertEqual(voice_settings({}, "ひなた")["intonation"], 1.3)
+        self.assertEqual(voice_settings({}, "ことは", "host")["intonation"], 1.2)
+        self.assertEqual(voice_settings({}, "そうた", "guest")["intonation"], 1.3)
         for key, value in [("volume", -1), ("pre_phoneme", float("nan")), ("pause_scale", True), ("intonation", 3)]:
             with self.subTest(key=key), self.assertRaises(ValueError):
-                voice_settings({key: value}, "ミライ")
+                voice_settings({key: value}, "ことは", "host")
 
     def test_engine_switch_changes_image_and_port(self):
         with tempfile.TemporaryDirectory() as tmp:

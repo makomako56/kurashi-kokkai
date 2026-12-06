@@ -14,7 +14,12 @@ def verify(episode, stage):
     output = Path("output") / episode / stage
     if stage == "voice":
         timeline = json.loads((output / "timeline.json").read_text(encoding="utf-8"))
-        expected = parse_script(Path("episodes") / episode / "script.txt", load_characters("config/characters.yaml"), check_slides=False)
+        episode_dir = Path("episodes") / episode
+        expected = parse_script(
+            episode_dir / "script.txt",
+            load_characters("config/characters.yaml", episode_dir / "meta.json"),
+            check_slides=False,
+        )
         if len(timeline) != len(expected):
             raise ValueError("台本とタイムラインのセリフ数が不一致です")
         gaps = load_gaps("config/style.yaml")

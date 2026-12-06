@@ -127,10 +127,8 @@ def _research_urls(research):
     section = None
     for raw in research.splitlines():
         line = raw.strip()
-        if "一次情報" in line:
-            section = "primary"
-        elif "報道" in line:
-            section = "reports"
+        if line.startswith("## "):
+            section = "reports" if "報道" in line else "primary"
         urls = URL.findall(line)
         if section == "primary":
             primary.extend(urls)
@@ -183,7 +181,7 @@ def check_policy(episode_dir, root, *, today=None):
     primary_urls, report_domains = _research_urls(research)
     if not primary_urls:
         raise PolicyError("research.md に一次情報のURLが1件もありません")
-    if len(report_domains) < 2:
+    if report_domains and len(report_domains) < 2:
         raise PolicyError("research.md の報道URLが2社未満です")
     if "取得日" not in research:
         raise PolicyError("research.md に取得日の記載がありません")

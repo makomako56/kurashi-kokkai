@@ -22,9 +22,6 @@ class PreflightTest(unittest.TestCase):
         self.episode = self.root / "episodes" / "ep000_sample"
         script = (self.episode / "script.txt").read_text(encoding="utf-8")
         (self.episode / "script.txt").write_text(script + "\n# 段階語: 提出\n", encoding="utf-8")
-        (self.episode / "research.md").write_text(
-            "取得日: 2026-12-06\n# 一次情報\nhttps://example.go.jp/source\n"
-            "# 報道\nhttps://news-a.example/a\nhttps://news-b.example/b\n", encoding="utf-8")
 
     def tearDown(self):
         self.temp.cleanup()

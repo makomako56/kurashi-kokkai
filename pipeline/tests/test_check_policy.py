@@ -31,8 +31,8 @@ class PolicyTest(unittest.TestCase):
         self.write_json("meta.json", {"title": "制度を解説"})
         self.write_json("thumbnail.json", {"lines": ["制度", "3行解説"]})
         (self.episode / "research.md").write_text(
-            "取得日: 2026-12-06\n# 一次情報\nhttps://example.go.jp/source\n"
-            "# 報道\nhttps://news-a.example/article\nhttps://news-b.example/article\n",
+            "取得日: 2026-12-06\n## 一次情報\nhttps://example.go.jp/source\n"
+            "## 報道\nhttps://news-a.example/article\nhttps://news-b.example/article\n",
             encoding="utf-8")
 
     def tearDown(self):
@@ -85,22 +85,43 @@ class PolicyTest(unittest.TestCase):
 
     def test_stops_when_research_has_no_primary_source(self):
         (self.episode / "research.md").write_text(
-            "取得日: 2026-12-06\n# 報道\nhttps://news-a.example/a\nhttps://news-b.example/b\n",
+            "取得日: 2026-12-06\n## 報道\nhttps://news-a.example/a\nhttps://news-b.example/b\n",
             encoding="utf-8")
         with self.assert_policy_error("一次情報のURLが1件も"):
             check_policy(self.episode, self.root)
 
     def test_stops_when_research_has_fewer_than_two_news_sources(self):
         (self.episode / "research.md").write_text(
-            "取得日: 2026-12-06\n# 一次情報\nhttps://example.go.jp/source\n"
-            "# 報道\nhttps://news-a.example/a\nhttps://news-a.example/b\n", encoding="utf-8")
+            "取得日: 2026-12-06\n## 一次情報\nhttps://example.go.jp/source\n"
+            "## 報道\nhttps://news-a.example/a\nhttps://news-a.example/b\n", encoding="utf-8")
         with self.assert_policy_error("報道URLが2社未満"):
             check_policy(self.episode, self.root)
 
+    def test_passes_without_news_sources(self):
+        (self.episode / "research.md").write_text(
+            "取得日: 2026-12-06\n## 一次情報\nhttps://example.go.jp/source\n",
+            encoding="utf-8")
+        check_policy(self.episode, self.root)
+
+    def test_research_sections_change_only_at_level_two_headings(self):
+        (self.episode / "research.md").write_text(
+            "取得日: 2026-12-06\n"
+            "## 法案の段階\n"
+            "- 報道だけの段階かを一次資料で確認\n"
+            "https://example.go.jp/status\n"
+            "## 出典（一次情報）\n"
+            "https://example.go.jp/source\n"
+            "## 報道\n"
+            "- 出典（一次情報）との違いを確認\n"
+            "https://news-a.example/a\n"
+            "https://news-b.example/b\n",
+            encoding="utf-8")
+        check_policy(self.episode, self.root)
+
     def test_stops_when_research_has_no_acquired_date(self):
         (self.episode / "research.md").write_text(
-            "# 一次情報\nhttps://example.go.jp/source\n"
-            "# 報道\nhttps://news-a.example/a\nhttps://news-b.example/b\n", encoding="utf-8")
+            "## 一次情報\nhttps://example.go.jp/source\n"
+            "## 報道\nhttps://news-a.example/a\nhttps://news-b.example/b\n", encoding="utf-8")
         with self.assert_policy_error("取得日の記載"):
             check_policy(self.episode, self.root)
 

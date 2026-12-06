@@ -2,10 +2,10 @@
 @font-face{font-family:Maru;src:url(../assets/fonts/zen-maru-gothic-japanese-500-normal.woff2);font-weight:500}
 @font-face{font-family:Maru;src:url(../assets/fonts/zen-maru-gothic-japanese-700-normal.woff2);font-weight:700}
 @font-face{font-family:Maru;src:url(../assets/fonts/zen-maru-gothic-japanese-900-normal.woff2);font-weight:900}
-:root{--ink:#2b2f3d;--navy:#2f4a8a;--orange:#f08a3c;--cream:#fffaf2;--soft:#fff1e2;--mute:#7b7f8c;--hl:#ffcf9e}
+:root{--ink:#1f2a2e;--navy:#3f8f6b;--orange:#f2b632;--cream:#fbf7ee;--soft:#f6f0e4;--mute:#5b6b7a;--hl:#f7d67f;--leaf:#3f8f6b;--sun:#f2b632;--bluegray:#5b6b7a}
 *{margin:0;box-sizing:border-box}
 html,body{width:1920px;height:1080px;overflow:hidden}
-body{font-family:Maru,"Noto Sans CJK JP",sans-serif;color:var(--ink);background:linear-gradient(120deg,#ffe9d2,#fff3e3 45%,#e3ebfb);position:relative}
+body{font-family:Maru,"Noto Sans CJK JP",sans-serif;color:var(--ink);background:linear-gradient(120deg,#f4ead8,#fbf7ee 45%,#e4eee8);position:relative}
 /* ── slide / title：中央のカード（左右の下はキャラの場所） */
 .card{position:absolute;left:250px;top:46px;width:1420px;height:780px;background:var(--cream);border:6px solid #3b3f4e;border-radius:44px;
  background-image:radial-gradient(#e7dccb 2.2px,transparent 2.4px);background-size:34px 34px;box-shadow:0 14px 0 #3b3f4e22}
@@ -48,3 +48,68 @@ h1{position:absolute;top:84px;width:100%;text-align:center;font-size:84px;font-w
 .room .moon{position:absolute;left:520px;top:140px;width:70px;height:70px;border-radius:50%;box-shadow:-18px 8px 0 0 #ffe9a8}
 .room .desk{position:absolute;right:120px;top:520px;width:640px;height:40px;background:#9b6b42;border-radius:8px}
 .prop-phone{position:absolute;right:100px;top:110px;width:330px;height:470px;border:12px solid #2b2f3d;border-radius:50px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center}
+
+/* ── 法案解説用の共通部品 */
+.component-card{position:absolute;left:250px;top:46px;width:1420px;height:780px;padding:38px 54px 44px;background:var(--cream);border:6px solid var(--ink);border-radius:44px;box-shadow:0 14px 0 #1f2a2e22}
+.component-title{position:static;width:auto;font-size:56px;font-weight:900;line-height:1.2;text-align:center;margin:76px 0 12px}
+.component-source{position:absolute;right:48px;top:28px;max-width:780px;color:var(--bluegray);font-size:20px;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.component-note{font-size:24px;font-weight:700;color:var(--bluegray);text-align:center}
+.component-body{height:560px;display:flex;flex-direction:column;justify-content:center}
+
+/* 段階バー */
+.stage-track{display:grid;grid-template-columns:repeat(9,1fr);align-items:center;gap:8px;margin-top:80px}
+.stage-item{position:relative;min-width:0;height:116px;padding:20px 4px;background:#fff;border:4px solid var(--bluegray);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;line-height:1.25;text-align:center}
+.stage-item:not(:last-child)::after{content:"›";position:absolute;right:-15px;z-index:2;color:var(--bluegray);font-size:34px}
+.stage-item.current{background:#eef6f1;border:7px solid var(--leaf)}
+.stage-item.current::before{content:"いまここ▼";position:absolute;top:-62px;left:50%;transform:translateX(-50%);color:var(--leaf);font-size:25px;white-space:nowrap}
+.stage-date{margin-top:46px;font-size:30px;font-weight:900;text-align:center}
+
+/* 年収別早見表 */
+.income-assumption{margin:2px auto 16px;padding:8px 24px;border-radius:999px;background:#fff;font-size:24px;font-weight:700}
+.income-table{width:1040px;margin:0 auto;border-collapse:separate;border-spacing:0 8px;table-layout:fixed}
+.income-table th{font-size:24px;color:var(--bluegray);text-align:center}
+.income-table td{height:72px;background:#fff;border-top:3px solid #c7d0d5;border-bottom:3px solid #c7d0d5;font-size:30px;font-weight:900;text-align:center}
+.income-table td:first-child{border-left:3px solid #c7d0d5;border-radius:16px 0 0 16px}
+.income-table td:last-child{border-right:3px solid #c7d0d5;border-radius:0 16px 16px 0}
+.income-table tr.marked td{background:linear-gradient(90deg,var(--hl) 50%,#fff 50%);background-size:200% 100%;background-position:100% 0;border-color:var(--sun)}
+.income-table tr.marked.show td{animation:sweepRow .6s .25s ease-out both}
+@keyframes sweepRow{to{background-position:0 0}}
+
+/* マクロカード */
+.macro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.macro-card{height:300px;padding:30px 20px;background:#fff;border:5px solid var(--leaf);border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.macro-label{font-size:30px;font-weight:900;color:var(--bluegray)}
+.macro-value{margin:14px 0;font-size:58px;font-weight:900;line-height:1.15;white-space:nowrap}
+.macro-plain{font-size:25px;font-weight:700}
+
+/* 海外比較 */
+.world-chart{display:flex;flex-direction:column;gap:9px;width:1120px;margin:0 auto}
+.world-row{display:grid;grid-template-columns:150px 1fr 100px;align-items:center;gap:18px;font-size:24px;font-weight:900}
+.world-bar-bg{height:38px;background:#e2e5e7;border-radius:999px;overflow:hidden}
+.world-bar{height:100%;background:#9aa5ad;border-radius:999px;transform-origin:left}
+.world-row.japan .world-bar{background:var(--leaf)}
+.world-row.japan{color:var(--leaf)}
+
+/* 賛否 */
+.proscons-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.opinion-card{height:410px;padding:28px 32px;background:#fff;border:6px solid var(--bluegray);border-radius:32px}
+.opinion-title{font-size:36px;font-weight:900;text-align:center;margin-bottom:24px}
+.opinion-list{display:flex;flex-direction:column;gap:18px;list-style:none}
+.opinion-list li{position:relative;padding:14px 18px 14px 48px;background:#f4f6f7;border-radius:16px;font-size:28px;font-weight:700;line-height:1.35}
+.opinion-list li::before{content:"●";position:absolute;left:17px;color:var(--bluegray)}
+.opinion-source{margin-top:18px;color:var(--bluegray);font-size:20px;font-weight:700;text-align:right}
+
+/* 日程 */
+.schedule-list{width:1050px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.schedule-row{display:grid;grid-template-columns:210px 1fr 150px;align-items:center;gap:24px;min-height:82px;padding:12px 24px;background:#fff;border:4px solid var(--bluegray);border-radius:20px}
+.schedule-row.planned{border-style:dashed}
+.schedule-date{font-size:28px;font-weight:900;color:var(--leaf)}
+.schedule-event{font-size:31px;font-weight:900}
+.schedule-status{font-size:23px;font-weight:700;text-align:center}
+.schedule-legend{margin-top:26px;display:flex;justify-content:center;gap:32px;font-size:22px;font-weight:700;color:var(--bluegray)}
+
+/* 3行まとめ */
+.three-lines{width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.three-line{min-height:104px;padding:20px 34px;background:#fff;border:5px solid var(--leaf);border-radius:26px;display:grid;grid-template-columns:170px 1fr;align-items:center;gap:30px}
+.three-label{padding:10px;border-radius:999px;background:var(--leaf);color:#fff;font-size:27px;font-weight:900;text-align:center}
+.three-text{font-size:42px;font-weight:900;white-space:nowrap}

@@ -1,18 +1,43 @@
 {
-  "main_text": "AIで一番\n儲かるのは？",
-  "sub_text": "ゴールドラッシュの法則",
+  "main_text": "暮らし支援法案\nどうなる？",
+  "sub_text": "サンプル（架空の法案）",
   "character": "keita",
   "expression": "驚き",
   "sub_character": "kotoha",
   "sub_expression": "笑顔",
   "accent": "#e5322d",
   "lines": [
-    {"segments": [{"text": "AIで一番"}]},
-    {"segments": [{"text": "儲かるのは？", "color": "#ffb35c"}]},
-    {"segments": [{"text": "ゴールドラッシュの法則"}]}
+    {
+      "segments": [
+        {
+          "text": "暮らし支援法案"
+        }
+      ]
+    },
+    {
+      "segments": [
+        {
+          "text": "どうなる？",
+          "color": "#ffb35c"
+        }
+      ]
+    },
+    {
+      "segments": [
+        {
+          "text": "サンプル（架空の法案）"
+        }
+      ]
+    }
   ],
   "characters": [
-    {"character": "keita", "expression": "驚き"},
-    {"character": "kotoha", "expression": "笑顔"}
+    {
+      "character": "keita",
+      "expression": "驚き"
+    },
+    {
+      "character": "kotoha",
+      "expression": "笑顔"
+    }
   ]
 }

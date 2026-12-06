@@ -10,6 +10,7 @@ import sys
 
 import yaml
 
+from pipeline.check_policy import PolicyError, check_policy
 from pipeline.make_thumbnail import validate_input
 from pipeline.script_parser import ScriptError, load_characters, parse_script
 
@@ -89,6 +90,10 @@ def run(episode, stage, root=ROOT):
         check_thumbnail(episode_dir, root)
     if stage == "all":
         warnings += check_meta(episode_dir)
+    try:
+        check_policy(episode_dir, root)
+    except PolicyError as exc:
+        raise PreflightError(f"中立チェック: {exc}") from exc
     return lines, screens, warnings
 
 

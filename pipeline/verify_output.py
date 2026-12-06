@@ -48,14 +48,20 @@ def verify(episode, stage):
     else:
         mp3s = sorted(output.glob("*.mp3"))
         manifest = json.loads((output / "samples.json").read_text(encoding="utf-8"))
-        catalog = json.loads((output / "engine.json").read_text(encoding="utf-8"))["catalog"]
+        engine = json.loads((output / "engine.json").read_text(encoding="utf-8"))
+        catalog = engine["catalog"]
         voices = manifest["voices"]
         if not catalog or len(voices) != len(catalog) or {v["id"] for v in voices} != {v["id"] for v in catalog}:
             raise ValueError("全話者・全スタイルのサンプルが揃っていません")
         for item in voices:
             if not any(all(item[key] == voice[key] for key in ("id", "name", "style")) for voice in catalog):
                 raise ValueError("サンプルの話者情報が不一致です")
-        if {p.name for p in mp3s} != {v["mp3"] for v in voices} or len(mp3s) != len(voices):
+        if engine["engine"] == "aivisspeech":
+            expected_mp3s = {name for voice in voices for name in voice["mp3s"]}
+            if (len(manifest["texts"]) != 3 or any(len(voice["mp3s"]) != 3 for voice in voices)
+                    or {p.name for p in mp3s} != expected_mp3s or len(mp3s) != len(voices) * 3):
+                raise ValueError("MP3とサンプル一覧が一致しません")
+        elif {p.name for p in mp3s} != {v["mp3"] for v in voices} or len(mp3s) != len(voices):
             raise ValueError("MP3とサンプル一覧が一致しません")
         for path in mp3s:
             probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(path)], capture_output=True, text=True, check=True)
@@ -64,7 +70,9 @@ def verify(episode, stage):
                 raise ValueError(f"MP3の尺が不正: {path}")
             subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-nostdin", "-i", str(path), "-f", "null", "-"], check=True)
             print(f"MP3検証: {path.name}, {duration:.3f}秒")
-        summary = f"voice_samples: 全{len(catalog)}スタイルのMP3、全ファイルの尺とデコードを検証"
+        summary = (f"voice_samples: {len(catalog)}モデル×3文={len(mp3s)} MP3、全ファイルの尺とデコードを検証"
+                   if engine["engine"] == "aivisspeech" else
+                   f"voice_samples: 全{len(catalog)}スタイルのMP3、全ファイルの尺とデコードを検証")
     print(summary)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:

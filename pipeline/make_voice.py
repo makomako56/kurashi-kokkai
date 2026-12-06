@@ -22,9 +22,21 @@ from pipeline.engine_config import load_engine, validate_episode
 from pipeline.script_parser import load_characters, parse_script
 
 SAMPLE_TEXTS = (
-    "結論から言うと、この会社はAIを売っているんじゃなくて、AIを動かす場所を貸しているんです",
-    "え、それってつまり大家さんってことですか！？",
+    "この法案は、まだ国会に提出された段階です。案では、来年の4月から始まります",
+    "えっ、それって、うちの手取りにも関係あるんですか？",
+    "年収500万円の人だと、試算では、年に1万2千円ほど変わります",
 )
+
+AIVIS_SAMPLE_MODELS = {
+    "3328da9a-8124-4619-a853-f7fc2f37889f": "桜音",
+    "4f281e78-eba6-495a-8e50-5c322d02b5b1": "るな",
+    "a670e6b8-0852-45b2-8704-1bc9862f2fe6": "花音",
+    "3dabea2b-cc10-41da-955b-4618ce84e716": "Lux",
+    "6d11c6c2-f4a4-4435-887e-23dd60f8b8dd": "にせ",
+    "71e72188-2726-4739-9aa9-39567396fb2a": "fumifumi",
+    "47e53151-a378-46f3-abee-ce13aa07feb1": "阿井田 茂",
+    "baaae3c0-7b22-4605-8ba5-80c959b41a48": "morioki",
+}
 
 
 class SpeechEngine:
@@ -71,11 +83,30 @@ def voice_catalog(speakers):
 
 
 def normal_voice(catalog, name):
-    for style in ("ノーマル", "通常"):
+    for style in ("ノーマル", "通常", "Normal"):
         for voice in catalog:
             if voice["name"] == name and voice["style"] == style:
                 return voice
     raise ValueError(f"通常系スタイルが見つかりません: {name}")
+
+
+def aivis_sample_catalog(client, config_path="config/voice_engine.yaml"):
+    config = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+    configured = config["engines"]["aivisspeech"]["extra_models"]
+    if configured != list(AIVIS_SAMPLE_MODELS):
+        raise ValueError("AivisSpeechの聞き比べ候補は指定された8モデルと一致させてください")
+    installed = client.request("/aivm_models")
+    catalog = []
+    for model_uuid, model_name in AIVIS_SAMPLE_MODELS.items():
+        model = installed.get(model_uuid)
+        if model is None:
+            raise ValueError(f"聞き比べ候補のモデルが未インストールです: {model_name}")
+        voices = voice_catalog(item["speaker"] for item in model["speakers"])
+        normal = [voice for voice in voices if voice["style"] in ("ノーマル", "通常", "Normal")]
+        if len(normal) != 1:
+            raise ValueError(f"通常系スタイルが1つに決まりません: {model_name}")
+        catalog.append({**normal[0], "model": model_name, "model_uuid": model_uuid})
+    return catalog
 
 
 def resolve_voice(config, catalog, speaker, engine="voicevox", fallback_index=0):
@@ -243,7 +274,8 @@ def write_recording_characters(characters, episode_output):
 def make_samples(catalog, client, output, gap):
     samples = []
     for voice in catalog:
-        segments = [client.synthesize(text, voice["id"], 1.0, 0.0) for text in SAMPLE_TEXTS]
+        # Keep the legacy VOICEVOX comparison output at two sentences per file.
+        segments = [client.synthesize(text, voice["id"], 1.0, 0.0) for text in SAMPLE_TEXTS[:2]]
         for segment in segments:
             inspect_wav(segment)
         with tempfile.TemporaryDirectory() as temporary:
@@ -258,11 +290,32 @@ def make_samples(catalog, client, output, gap):
                             target.writeframes(b"\0\0" * round(24000 * gap))
                         target.writeframes(source.readframes(source.getnframes()))
             label = re.sub(r"[^\w.（）()-]+", "_", f'{voice["name"]}_{voice["style"]}')[:100]
-            filename = f'{label}_{voice["id"]}.mp3' 
+            filename = f'{label}_{voice["id"]}.mp3'
             subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
                             "-i", str(combined), "-codec:a", "libmp3lame", "-q:a", "2", str(output / filename)], check=True)
         samples.append({**voice, "mp3": filename})
         print(f"サンプル: {filename}（同じ2文、話速1.0・音高0.0）", flush=True)
+    (output / "samples.json").write_text(json.dumps({"texts": SAMPLE_TEXTS[:2], "voices": samples}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def make_aivis_samples(catalog, client, output):
+    samples = []
+    for voice in catalog:
+        segments = [client.synthesize(text, voice["id"], 1.0, 0.0) for text in SAMPLE_TEXTS]
+        for segment in segments:
+            inspect_wav(segment)
+        label = re.sub(r"[^\w.（）()-]+", "_", f'{voice["model"]}_{voice["name"]}_{voice["style"]}')[:100]
+        filenames = []
+        for index, segment in enumerate(segments, 1):
+            with tempfile.NamedTemporaryFile(suffix=".wav") as source:
+                source.write(segment)
+                source.flush()
+                filename = f'{label}_{voice["id"]}_{index:02d}.mp3'
+                filenames.append(filename)
+                subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+                                "-i", source.name, "-codec:a", "libmp3lame", "-q:a", "2", str(output / filename)], check=True)
+        samples.append({**voice, "mp3s": filenames})
+        print(f'サンプル: {voice["model"]}（3文、話速1.0・音高0.0）', flush=True)
     (output / "samples.json").write_text(json.dumps({"texts": SAMPLE_TEXTS, "voices": samples}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -291,6 +344,8 @@ def main():
         catalog = voice_catalog(client.request("/speakers"))
         if not catalog or len({voice["id"] for voice in catalog}) != len(catalog):
             raise ValueError("エンジンの話者一覧が空、またはスタイルIDが重複しています")
+        if args.stage == "voice_samples" and engine["engine"] == "aivisspeech":
+            catalog = aivis_sample_catalog(client)
         register_dictionary(client, "config/reading_dict.csv")
         output = Path("output") / args.episode / args.stage
         # Do not mix stale or partial outputs from a previous invocation.
@@ -302,6 +357,8 @@ def main():
             staging.mkdir()
             if args.stage == "voice":
                 make_voice(lines, characters, catalog, client, staging, gaps, engine["engine"])
+            elif engine["engine"] == "aivisspeech":
+                make_aivis_samples(catalog, client, staging)
             else:
                 make_samples(catalog, client, staging, gaps[0])
             if args.stage == "voice":

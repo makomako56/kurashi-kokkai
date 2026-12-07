@@ -15,7 +15,7 @@
 | K009 | 立ち絵：4人の基本画像 | 人 | 完了 | Claude | 2026-12-05。透過済み assets/characters/*/transparent/ |
 | K010 | 立ち絵：口開き・まばたき・主な表情 | 人 | 未着手 | Claude | docs/Gemini指示_キャラクター.md の優先順位どおり |
 | K011 | 声の聞き比べ（stage=voice_samples） | 人 | 完了 | Codex | docs/作業依頼/05。PR #6 を 2026-12-07 マージ。2026-12-07 オーナーが決定：ことは＝花音、そうた＝にせ、けいた＝fumifumi。千代さんは未定（morioki はイメージと違う） |
-| K017 | 作業依頼06：決まった声を characters.yaml に反映 | Codex | 未着手 | Claude | docs/作業依頼/06 |
+| K017 | 作業依頼06：決まった声を characters.yaml に反映 | Codex | 承認待ち | Claude | docs/作業依頼/06。ことは＝花音（ノーマル）、そうた＝にせ（ノーマル）、けいた＝fumifumi（ノーマル）を設定。千代さんは未設定のまま |
 | K018 | 千代さんの声（優しいおばあさん）をほかのソフトで探す | Claude | 承認待ち | 人 | 2026-12-07 調査：公式に「熟年女性」とあるのは VOICEPEAK「おばあさん」（11,980円・GUIソフト、規約は特定の党・政治家の宣伝/おとしめる利用を禁止）。自動化しやすい案は ElevenLabs Voice Design（有料、要試作）。オーナーが試聴して決める |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 完了 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md | 2026-12-05 オーナーが登録（Analysis teniss の Google Cloud「My First Project」、OAuth アプリ kurashi-kokkai・本番環境。Playground で「法案、3行で頼む。」@houan-3gyou を確認済み）。接続確認（upload_check）は作業依頼02のマージ後
 | K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 未着手 | 人 | 01〜04の後 |

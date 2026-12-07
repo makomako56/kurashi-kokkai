@@ -27,7 +27,7 @@ host:
     voice:
       speed: 1.1
       pitch: -0.02
-      voices: {aivisspeech: {name: null, candidates: [桜音, るな, 花音]}}
+      voices: {aivisspeech: {name: 花音（ノーマル）, candidates: [桜音, るな, 花音]}}
 
 guests:
   souta:
@@ -51,7 +51,7 @@ guests:
       安心: souta_01_normal_closed.png
     mouth: {open: souta_01_normal_closed.png, closed: souta_01_normal_closed.png}
     blink: souta_01_normal_closed.png
-    voice: {voices: {aivisspeech: {name: null, candidates: [Lux, にせ]}}}
+    voice: {voices: {aivisspeech: {name: にせ（ノーマル）, candidates: [Lux, にせ]}}}
     fixed_traits: [短い茶髪, 白シャツとネイビーのカーディガン, 社員証, 源泉徴収票]
   keita:
     display_name: けいた
@@ -74,7 +74,7 @@ guests:
       安心: keita_01_normal_closed.png
     mouth: {open: keita_01_normal_closed.png, closed: keita_01_normal_closed.png}
     blink: keita_01_normal_closed.png
-    voice: {voices: {aivisspeech: {name: null, candidates: [fumifumi, 阿井田 茂]}}}
+    voice: {voices: {aivisspeech: {name: fumifumi（ノーマル）, candidates: [fumifumi, 阿井田 茂]}}}
     fixed_traits: [短い黒髪, ベージュのパーカー, エコバッグ, 保育園のお便り]
   chiyo:
     display_name: 千代

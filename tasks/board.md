@@ -19,7 +19,7 @@
 | K018 | 千代さんの声 | 人 | 完了 | Codex | 2026-12-07 オーナー決定：morioki を「ゆっくり＋低く」加工した声（VOICEPEAK 等の他ソフトは使わない）。反映は作業依頼07 |
 | K019 | 作業依頼07：千代さんの声（post_filter） | Codex | 未着手 | Claude | docs/作業依頼/07 |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 完了 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md | 2026-12-05 オーナーが登録（Analysis teniss の Google Cloud「My First Project」、OAuth アプリ kurashi-kokkai・本番環境。Playground で「法案、3行で頼む。」@houan-3gyou を確認済み）。接続確認（upload_check）は作業依頼02のマージ後
-| K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 作業中 | 人 | 2026-12-07 オーナーが題材1を選択：食料品の消費税を1%に下げる法案（参議院で審議中）。質問役はけいた（こむぎの代用）。episodes/ep001_food_tax。投稿しない |
+| K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 承認待ち | 人 | 2026-12-07 題材1：食料品の消費税を1%に下げる法案（けいた＝こむぎの代用）。episodes/ep001_food_tax。stage=all（do_upload=false）run 47830553650 成功、6分16秒・90セリフ。review-outputs/ep001_food_tax。オーナーの感想待ち。投稿しない。残り：年収300/500/1500万円ちょうどの数字（e-Stat 年間収入階級別）、参院の採決日の再確認 |
 | K015 | Claude の毎時の巡回（スケジュールタスク） | Claude | 完了 | | 2026-12-05 作成。毎時53分。手順 docs/自動連携_Claude巡回手順.md |
 | K016 | Codex アプリのオートメーション（毎時・#1 を読む） | 人 | 完了 | Codex | 指示文は 2026-12-05 のチャットで渡した。2026-12-06 Codex が #1 で着手・PR 提出を始めたので動作を確認 |
 | K014 | Aivis Project への問い合わせ（任意） | 人 | 未着手 | | 中立のニュース解説で ACML モデルを使ってよいか |

@@ -14,7 +14,7 @@
 | K008 | 作業依頼04：画面部品 | Codex | 完了 | | docs/作業依頼/04。PR #4 を 2026-12-06 マージ。stage=video run 47643179105 成功、静止画7枚ではみ出しなし（02 の強調行の白い四角はアニメ途中の撮影） |
 | K009 | 立ち絵：4人の基本画像 | 人 | 完了 | Claude | 2026-12-05。透過済み assets/characters/*/transparent/ |
 | K010 | 立ち絵：口開き・まばたき・主な表情 | 人 | 未着手 | Claude | docs/Gemini指示_キャラクター.md の優先順位どおり |
-| K011 | 声の聞き比べ（stage=voice_samples） | Codex | 承認待ち | Claude | docs/作業依頼/05。PR #6。規約確認済み8モデルの通常系スタイル×3文を個別MP3化。ローカル70テスト成功（既存スキップ1件）、24 MP3の生成・検証成功。CIは起動済みで完了待ちなし |
+| K011 | 声の聞き比べ（stage=voice_samples） | Codex | 承認待ち | Claude | docs/作業依頼/05。PR #6。確認用コピーを mp3s（3本）と従来mp3の両方に対応。ローカル71テスト成功（既存スキップ1件）。CIは起動後、完了待ちなし |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 完了 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md | 2026-12-05 オーナーが登録（Analysis teniss の Google Cloud「My First Project」、OAuth アプリ kurashi-kokkai・本番環境。Playground で「法案、3行で頼む。」@houan-3gyou を確認済み）。接続確認（upload_check）は作業依頼02のマージ後
 | K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 未着手 | 人 | 01〜04の後 |
 | K015 | Claude の毎時の巡回（スケジュールタスク） | Claude | 完了 | | 2026-12-05 作成。毎時53分。手順 docs/自動連携_Claude巡回手順.md |

@@ -30,10 +30,11 @@ def prepare(episode, stage):
     else:
         manifest = json.loads((source / "samples.json").read_text(encoding="utf-8"))
         for voice in manifest["voices"]:
-            filename = voice["mp3"]
-            if Path(filename).name != filename:
-                raise ValueError("サンプルのファイル名が不正です")
-            shutil.copy2(source / filename, target / filename)
+            filenames = voice.get("mp3s") or [voice["mp3"]]
+            for filename in filenames:
+                if Path(filename).name != filename:
+                    raise ValueError("サンプルのファイル名が不正です")
+                shutil.copy2(source / filename, target / filename)
         shutil.copy2(source / "samples.json", target / "samples.json")
     shutil.copy2(source / "engine.json", target / "engine.json")
     # Prove the review MP3s are decodable before they leave the generation job.

@@ -7,7 +7,8 @@ import wave
 from pathlib import Path
 from unittest.mock import Mock
 
-from pipeline.make_voice import inspect_wav, make_voice, register_dictionary, resolve_voice, voice_catalog
+from pipeline.make_voice import (inspect_wav, make_voice, register_dictionary, resolve_voice,
+                                 validate_post_filter, voice_catalog)
 from pipeline.script_parser import load_characters
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,7 +97,40 @@ class VoiceTests(unittest.TestCase):
         self.assertAlmostEqual(timeline[-1]["end"], 1.15)
         self.assertEqual(timeline[0]["envelope"], [0.5] * 3)
         self.assertEqual(len(list(self.root.glob("wav/*.wav"))), 3)
+        self.assertEqual((self.root / timeline[0]["wav"]).read_bytes(), client.synthesize.return_value)
         client.synthesize.assert_called_with("はい", 29, 1.1, -0.02, intonation=1.2, volume=1.0, pre_phoneme=0.05, post_phoneme=0.05, pause_scale=1.4)
+
+    def test_post_filter_allowlist_and_values(self):
+        valid = "asetrate=20184,aresample=24000,atempo=0.88/0.841,lowpass=f=6500,highpass=f=20,volume=1.2"
+        self.assertEqual(validate_post_filter(valid, "千代"), valid)
+        for invalid in ("afftdn=nf=-20", "lowpass=6500", "atempo=0.1", "volume=nan", "volume=1;anull"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "post_filter"):
+                validate_post_filter(invalid, "千代")
+
+    def test_filtered_audio_duration_is_used_in_timeline(self):
+        client = Mock()
+        original = audio(4800)
+        client.synthesize.return_value = original
+        characters = load_characters(
+            ROOT / "config/characters.yaml", ROOT / "episodes/ep000_sample/meta.json")
+        characters["ことは"]["voice"]["post_filter"] = "atempo=2"
+        lines = [dict(line=1, speaker="ことは", text="はい", expression="通常", slide="01")]
+        make_voice(lines, characters, self.catalog, client, self.root, (0.25, 0.6))
+        timeline = json.loads((self.root / "timeline.json").read_text())
+        filtered = (self.root / timeline[0]["wav"]).read_bytes()
+        filtered_duration = inspect_wav(filtered)[0]
+        self.assertEqual(timeline[0]["end"], filtered_duration)
+        self.assertLess(filtered_duration, inspect_wav(original)[0])
+
+    def test_invalid_post_filter_stops_before_synthesis(self):
+        client = Mock()
+        characters = load_characters(
+            ROOT / "config/characters.yaml", ROOT / "episodes/ep000_sample/meta.json")
+        characters["ことは"]["voice"]["post_filter"] = "equalizer=f=1000"
+        lines = [dict(line=1, speaker="ことは", text="はい", expression="通常", slide="01")]
+        with self.assertRaisesRegex(ValueError, "許可されていないフィルタ"):
+            make_voice(lines, characters, self.catalog, client, self.root, (0.25, 0.6))
+        client.synthesize.assert_not_called()
 
 
 if __name__ == "__main__":

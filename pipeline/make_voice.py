@@ -211,6 +211,74 @@ def voice_settings(config, speaker, role):
             for key, default in defaults.items()}
 
 
+def _filter_number(value, label, minimum, maximum, *, division=False):
+    pattern = r"(\d+(?:\.\d+)?)(?:/(\d+(?:\.\d+)?))?" if division else r"(\d+(?:\.\d+)?)"
+    match = re.fullmatch(pattern, value)
+    if not match:
+        raise ValueError(f"{label}: 数値が不正です")
+    number = float(match.group(1))
+    if division and match.group(2) is not None:
+        divisor = float(match.group(2))
+        if divisor == 0:
+            raise ValueError(f"{label}: 0では割れません")
+        number /= divisor
+    if not math.isfinite(number) or not minimum <= number <= maximum:
+        raise ValueError(f"{label}: {minimum}〜{maximum} の範囲で指定してください")
+
+
+def validate_post_filter(value, speaker):
+    """Validate the deliberately small subset of ffmpeg audio filters we permit."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{speaker}.post_filter: 空でない文字列が必要です")
+    filters = value.split(",")
+    if len(filters) > 16:
+        raise ValueError(f"{speaker}.post_filter: フィルタは16個までです")
+    for item in filters:
+        if "=" not in item or item.strip() != item:
+            raise ValueError(f"{speaker}.post_filter: 書式が不正です")
+        name, option = item.split("=", 1)
+        label = f"{speaker}.post_filter の {name or '不明なフィルタ'}"
+        if name in ("asetrate", "aresample"):
+            _filter_number(option, label, 8000, 192000)
+        elif name == "atempo":
+            _filter_number(option, label, 0.5, 100, division=True)
+        elif name in ("lowpass", "highpass"):
+            if not option.startswith("f="):
+                raise ValueError(f"{label}: f=周波数 の書式が必要です")
+            _filter_number(option[2:], label, 1, 96000)
+        elif name == "volume":
+            _filter_number(option, label, 0, 10)
+        else:
+            allowed = "asetrate, aresample, atempo, lowpass, highpass, volume"
+            raise ValueError(f"{speaker}.post_filter: 許可されていないフィルタです: {name}（使用可能: {allowed}）")
+    return value
+
+
+def validate_character_post_filters(characters):
+    for speaker, character in characters.items():
+        validate_post_filter(character.get("voice", {}).get("post_filter"), speaker)
+
+
+def apply_post_filter(audio, post_filter):
+    if post_filter is None:
+        return audio
+    with tempfile.TemporaryDirectory() as temporary:
+        source = Path(temporary) / "source.wav"
+        target = Path(temporary) / "filtered.wav"
+        source.write_bytes(audio)
+        result = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-xerror", "-nostdin", "-y",
+             "-i", str(source), "-af", post_filter, "-ar", "24000", "-ac", "1",
+             "-c:a", "pcm_s16le", str(target)],
+            capture_output=True,
+        )
+        if result.returncode or not target.is_file():
+            raise ValueError("post_filter の音声加工に失敗しました")
+        return target.read_bytes()
+
+
 def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevox"):
     resolved = {}
     if engine == "aivisspeech":
@@ -225,17 +293,19 @@ def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevo
         resolved[speaker] = (resolve_voice(selection, catalog, speaker, engine, fallback_index),
                              finite_number(settings_config.get("speed", 1), f"{speaker}.speed", 0.1, 4),
                              finite_number(settings_config.get("pitch", 0), f"{speaker}.pitch", -0.15, 0.15),
-                             voice_settings(settings_config, speaker, character["role"]))
+                             voice_settings(settings_config, speaker, character["role"]),
+                             validate_post_filter(settings_config.get("post_filter"), speaker))
     timeline = []
     end = 0.0
     previous_slide = None
     (output / "wav").mkdir()
     for index, line in enumerate(lines, 1):
-        voice, speed, pitch, settings = resolved[line["speaker"]]
+        voice, speed, pitch, settings, post_filter = resolved[line["speaker"]]
         gap = 0 if index == 1 else gaps[int(line["slide"] != previous_slide)]
         start = end + gap
         try:
             audio = client.synthesize(line["text"], voice["id"], speed, pitch, **settings)
+            audio = apply_post_filter(audio, post_filter)
             duration, envelope = inspect_wav(audio)
         except (ValueError, RuntimeError, wave.Error) as exc:
             raise RuntimeError(f'script.txt:{line["line"]}: 音声生成失敗: {exc}') from exc
@@ -337,6 +407,8 @@ def main():
         if not episode.is_dir() or episode.is_symlink():
             raise ValueError(f"エピソードがありません: {episode}")
         characters = load_characters("config/characters.yaml", episode / "meta.json")
+        # Validate filters before contacting the engine or producing any output.
+        validate_character_post_filters(characters)
         gaps = load_gaps("config/style.yaml")
         lines = parse_script(episode / "script.txt", characters, check_slides=not args.no_slide_check) if args.stage == "voice" else None
         engine = load_engine()

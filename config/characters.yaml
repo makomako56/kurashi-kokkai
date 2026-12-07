@@ -97,7 +97,11 @@ guests:
       安心: chiyo_01_normal_closed.png
     mouth: {open: chiyo_01_normal_closed.png, closed: chiyo_01_normal_closed.png}
     blink: chiyo_01_normal_closed.png
-    voice: {speed: 0.9, voices: {aivisspeech: {name: null, candidates: [morioki]}}}
+    voice:
+      speed: 1
+      pitch: 0
+      post_filter: asetrate=20184,aresample=24000,atempo=0.88/0.841,lowpass=f=6500
+      voices: {aivisspeech: {name: morioki（ノーマル）, candidates: [morioki]}}
     fixed_traits: [白髪のまとめ髪, 山吹のショール, 老眼鏡, スクラップ帳]
   # 2番目に用意する
   yui:

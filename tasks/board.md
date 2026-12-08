@@ -18,7 +18,7 @@
 | K017 | 作業依頼06：決まった声を characters.yaml に反映 | Codex | 完了 | | docs/作業依頼/06。PR #7 を 2026-12-07 マージ。ことは＝花音（ノーマル）、そうた＝にせ（ノーマル）、けいた＝fumifumi（ノーマル）。stage=voice 2件成功、timeline.json で声を確認。千代さんは未設定のまま |
 | K018 | 千代さんの声 | 人 | 完了 | Codex | 2026-12-07 オーナー決定：morioki を「ゆっくり＋低く」加工した声（VOICEPEAK 等の他ソフトは使わない）。反映は作業依頼07 |
 | K019 | 作業依頼07：千代さんの声（post_filter） | Codex | 完了 | | docs/作業依頼/07。PR #8 を 2026-12-07 マージ。千代さん＝morioki（ノーマル）＋生成後の加工（約3半音低く・0.88倍速・6.5kHz 以上カット）。stage=voice run 47874759476 成功、review-outputs/ep000_sample_chiyo で加工済み（高音域が小さい）を確認。ほかのキャラの音は変化なし |
-| K020 | 作業依頼08：キャラなしのサムネの型（v4・C案） | Codex | 未着手 | Claude | docs/作業依頼/08。2026-12-08 オーナーが C案を選択 |
+| K020 | 作業依頼08：キャラなしのサムネの型（v4・C案） | Codex | 承認待ち | Claude | docs/作業依頼/08。PR #9。C案（生成り・新聞見出し風・大きな数字）の v4、必須欄・キャラ欄禁止・はみ出し検査を追加。stage=thumbnail run 48026117604 を起動済み |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 完了 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md | 2026-12-05 オーナーが登録（Analysis teniss の Google Cloud「My First Project」、OAuth アプリ kurashi-kokkai・本番環境。Playground で「法案、3行で頼む。」@houan-3gyou を確認済み）。接続確認（upload_check）は作業依頼02のマージ後
 | K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 承認待ち | 人 | 2026-12-07 題材1：食料品の消費税を1%に下げる法案（けいた＝こむぎの代用）。episodes/ep001_food_tax。stage=all（do_upload=false）run 47830553650 成功、6分16秒・90セリフ。review-outputs/ep001_food_tax。オーナーの感想待ち。投稿しない。残り：年収300/500/1500万円ちょうどの数字（e-Stat 年間収入階級別）、参院の採決日の再確認 |
 | K015 | Claude の毎時の巡回（スケジュールタスク） | Claude | 完了 | | 2026-12-05 作成。毎時53分。手順 docs/自動連携_Claude巡回手順.md |

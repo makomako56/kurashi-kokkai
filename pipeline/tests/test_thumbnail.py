@@ -100,6 +100,41 @@ class ThumbnailTests(unittest.TestCase):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 validate_input({**self.data, **changed}, self.characters, self.style, self.root)
 
+    def test_v4_input_supports_numbers_or_headline_without_characters(self):
+        numbers = {"style": "v4", "kicker": "食料品の消費税", "from": "8%", "to": "1%",
+                   "mark": "？", "tagline": "年収別にいくら変わる？", "badge": "参院で審議中"}
+        result = validate_input(numbers, {}, self.style, self.root)
+        self.assertEqual((result["from"], result["to"]), ("8%", "1%"))
+        headline = {"style": "v4", "kicker": "暮らしの法案", "headline": "制度が\n変わる？",
+                    "tagline": "生活への影響を確認", "badge": "国会に提出"}
+        self.assertEqual(validate_input(headline, {}, self.style, self.root)["headline"], "制度が\n変わる？")
+
+    def test_v4_rejects_missing_fields_and_character_fields(self):
+        valid = {"style": "v4", "kicker": "食料品の消費税", "from": "8%", "to": "1%",
+                 "tagline": "年収別にいくら変わる？", "badge": "参院で審議中"}
+        invalid = (
+            {k: v for k, v in valid.items() if k != "badge"},
+            {**valid, "headline": "どちらも指定"},
+            {**valid, "to": ""},
+            {**valid, "character": "souta"},
+            {**valid, "mark": "長すぎる"},
+            {**valid, "badge": 1},
+        )
+        for data in invalid:
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                validate_input(data, {}, self.style, self.root)
+
+    def test_v4_render_stops_on_text_overflow(self):
+        available = subprocess.run(
+            ["node", "-e", "require('playwright')"], capture_output=True, text=True).returncode == 0
+        if not available:
+            self.skipTest("Playwright is not installed")
+        data = {"style": "v4", "kicker": "見出し", "headline": "長" * 80,
+                "tagline": "生活への影響", "badge": "国会に提出"}
+        payload = validate_input(data, {}, self.style, self.root)
+        with self.assertRaisesRegex(RuntimeError, "はみ出し"):
+            render(payload, self.root / "v4-overflow.png")
+
     def test_review_copy_allows_only_small_thumbnail(self):
         review = self.root / "review"
         review.mkdir()

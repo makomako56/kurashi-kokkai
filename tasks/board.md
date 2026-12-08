@@ -21,7 +21,7 @@
 | K020 | 作業依頼08：キャラなしのサムネの型（v4・C案） | Codex | 差し戻し | Claude | docs/作業依頼/08。2026-12-08 オーナーが C案を選択。PR #9（CI・stage=thumbnail run 48026117604 成功）を 2026-12-08 レビュー：仕組みは OK、ただし「1%」が幅上限 450px で縮み見本より小さい・from の % も小さくなっている → 直しを依頼。PR 本文の Closes #1 は外した |
 | K021 | 作業依頼09：読み上げ用の置き換え（年＝ねん・国＝くに・かっこ内を読まない・〜＝から） | Codex | 未着手 | Claude | docs/作業依頼/09。マージ後 ep001 を作り直してプレビューを出し直す |
 | K012 | YouTube の鍵（OAuth）を新しい Google Cloud プロジェクトで作り Secrets に登録 | 人 | 完了 | Claude | 名前は KURASHI_YT_CLIENT_ID / KURASHI_YT_CLIENT_SECRET / KURASHI_YT_REFRESH_TOKEN。手順 docs/YouTube_API準備.md | 2026-12-05 オーナーが登録（Analysis teniss の Google Cloud「My First Project」、OAuth アプリ kurashi-kokkai・本番環境。Playground で「法案、3行で頼む。」@houan-3gyou を確認済み）。接続確認（upload_check）は作業依頼02のマージ後
-| K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 承認待ち | 人 | 2026-12-07 題材1：食料品の消費税を1%に下げる法案（けいた＝こむぎの代用）。episodes/ep001_food_tax。stage=all（do_upload=false）run 47830553650 成功、6分16秒・90セリフ。review-outputs/ep001_food_tax。オーナーの感想待ち。投稿しない。残り：年収300/500/1500万円ちょうどの数字（e-Stat 年間収入階級別）、参院の採決日の再確認 |
+| K013 | 試作1本（題材選び→制作→プレビュー） | Claude | 作業中 | Claude | 2026-12-07 題材1：食料品の消費税を1%に下げる法案（けいた＝こむぎの代用）。episodes/ep001_food_tax。stage=all（do_upload=false）run 47830553650 成功、6分16秒・90セリフ。review-outputs/ep001_food_tax。2026-12-08 オーナー「OK・公開予約して」（読み方4点は作業依頼09で直す）。09・PR #9 マージ後に作り直し→確認→参議院の段階を再確認→翌日19:00で予約。残り：年収300/500/1500万円ちょうどの数字（e-Stat 年間収入階級別）、参院の採決日の再確認 |
 | K015 | Claude の毎時の巡回（スケジュールタスク） | Claude | 完了 | | 2026-12-05 作成。毎時53分。手順 docs/自動連携_Claude巡回手順.md |
 | K016 | Codex アプリのオートメーション（毎時・#1 を読む） | 人 | 完了 | Codex | 指示文は 2026-12-05 のチャットで渡した。2026-12-06 Codex が #1 で着手・PR 提出を始めたので動作を確認 |
 | K014 | Aivis Project への問い合わせ（任意） | 人 | 未着手 | | 中立のニュース解説で ACML モデルを使ってよいか |

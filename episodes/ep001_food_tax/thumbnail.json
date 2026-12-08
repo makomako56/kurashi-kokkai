@@ -1,43 +1,9 @@
 {
-  "main_text": "食料品の消費税\n1%に？",
-  "sub_text": "年収別に試算",
-  "character": "keita",
-  "expression": "疑問",
-  "sub_character": "kotoha",
-  "sub_expression": "通常",
-  "accent": "#3f8f6b",
-  "lines": [
-    {
-      "segments": [
-        {
-          "text": "食料品の消費税"
-        }
-      ]
-    },
-    {
-      "segments": [
-        {
-          "text": "1%に？",
-          "color": "#f2b632"
-        }
-      ]
-    },
-    {
-      "segments": [
-        {
-          "text": "年収別に試算（案）"
-        }
-      ]
-    }
-  ],
-  "characters": [
-    {
-      "character": "keita",
-      "expression": "疑問"
-    },
-    {
-      "character": "kotoha",
-      "expression": "通常"
-    }
-  ]
+  "style": "v4",
+  "kicker": "食料品の消費税",
+  "from": "8%",
+  "to": "1%",
+  "mark": "？",
+  "tagline": "年収別にいくら変わる？",
+  "badge": "参院で審議中"
 }

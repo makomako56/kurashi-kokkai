@@ -21,6 +21,8 @@ WIDTH, HEIGHT = 1280, 720
 REQUIRED_FIELDS = {"main_text", "sub_text", "character", "expression", "accent"}
 OPTIONAL_FIELDS = {"sub_character", "sub_expression"}
 V3_FIELDS = {"lines", "characters"}
+V4_FIELDS = {"style", "kicker", "from", "to", "headline", "mark", "tagline", "badge"}
+V4_CHARACTER_FIELDS = {"character", "expression", "sub_character", "sub_expression", "characters"}
 COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
 EPISODE = re.compile(r"ep[0-9]+_[\w-]+\Z")
 
@@ -38,6 +40,45 @@ def asset_url(root, relative):
 
 
 def validate_input(data, characters, style, root=ROOT):
+    if isinstance(data, dict) and data.get("style") == "v4":
+        if V4_CHARACTER_FIELDS.intersection(data):
+            raise ValueError("v4 ではキャラ欄は使わないでください")
+        if not set(data).issubset(V4_FIELDS):
+            raise ValueError("v4 の thumbnail.json に未定義の欄があります")
+        if any(not isinstance(value, str) for value in data.values()):
+            raise ValueError("v4 の全入力欄は文字列で指定してください")
+        for field in ("kicker", "tagline", "badge"):
+            if not data.get(field) or data[field] != data[field].strip() or "\n" in data[field]:
+                raise ValueError(f"v4 の {field} は空白のない1行の文字列が必要です")
+        mark = data.get("mark", "")
+        if mark and (mark != mark.strip() or "\n" in mark or not 1 <= len(mark) <= 2):
+            raise ValueError("v4 の mark は1〜2字の文字列で指定してください")
+        has_numbers = bool(data.get("from") or data.get("to"))
+        has_headline = bool(data.get("headline"))
+        if has_numbers == has_headline:
+            raise ValueError("v4 は from / to または headline のどちらか一方が必要です")
+        if has_numbers:
+            if not data.get("from") or not data.get("to"):
+                raise ValueError("v4 の from と to は両方指定してください")
+            for field in ("from", "to"):
+                if data[field] != data[field].strip() or "\n" in data[field]:
+                    raise ValueError(f"v4 の {field} は空白のない1行の文字列が必要です")
+        else:
+            headline = data["headline"]
+            if "\r" in headline:
+                raise ValueError("v4 の headline は1〜2行の文字列が必要です")
+            headline_lines = headline.split("\n")
+            if (not 1 <= len(headline_lines) <= 2 or
+                    any(not line or line != line.strip() for line in headline_lines)):
+                raise ValueError("v4 の headline は1〜2行の文字列が必要です")
+        if not isinstance(style, dict) or not isinstance(style.get("font_file"), str):
+            raise ValueError("thumbnail_style.yaml の font_file が必要です")
+        font_url = asset_url(root, style["font_file"])
+        if not font_url.endswith(".woff2"):
+            raise ValueError("サムネのフォントは woff2 が必要です")
+        return {field: data.get(field, "") for field in V4_FIELDS} | {
+            "style": "v4", "font_url": font_url}
+
     by_key = {item["key"]: item for item in characters.values()}
     host = next((item for item in characters.values() if item["role"] == "host"), None)
     guest = next((item for item in characters.values() if item["role"] == "guest"), None)
@@ -306,6 +347,89 @@ body{position:relative;font-family:Maru,sans-serif;font-weight:900;background:#2
 """
 
 
+NODE_SCRIPT_V4 = r"""
+const fs = require("fs");
+const { chromium } = require("playwright");
+(async () => {
+  const [port, output] = process.argv.slice(1);
+  const data = JSON.parse(fs.readFileSync(0, "utf8"));
+  const browser = await chromium.launch({headless:true});
+  try {
+    const context = await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1});
+    const page = await context.newPage();
+    await page.goto("http://127.0.0.1:" + port + "/", {waitUntil:"load"});
+    await page.setContent(`<!doctype html><html lang="ja"><meta charset="utf-8"><style>
+@font-face{font-family:ZenMaru;src:url("${data.font_url}");font-weight:900}
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:1280px;height:720px;overflow:hidden}
+body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;font-weight:900}
+.bar{position:absolute;left:0;top:0;bottom:0;width:26px;background:#3f8f6b}
+.kicker{position:absolute;left:70px;top:46px;font-size:74px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
+.kicker span{background:linear-gradient(transparent 62%,#f2b632 62%)}
+.nums{position:absolute;left:58px;top:150px;height:350px;display:flex;align-items:flex-end;white-space:nowrap}
+.number{font-variant-numeric:lining-nums tabular-nums}.number small{font-size:.45em;letter-spacing:0}
+.from{font-size:260px;line-height:.8;color:#c9c3b4;letter-spacing:-.06em}
+.to{font-size:430px;line-height:.78;color:#3f8f6b;letter-spacing:-.07em}
+.arrow{width:150px;height:30px;background:#3f8f6b;margin:0 20px 110px;position:relative;flex:none}
+.arrow:after{content:"";position:absolute;right:-40px;top:-30px;border-left:50px solid #3f8f6b;border-top:45px solid transparent;border-bottom:45px solid transparent}
+.headline{position:absolute;left:70px;right:110px;top:165px;height:330px;display:flex;flex-direction:column;justify-content:center;font-size:150px;line-height:1.02;letter-spacing:-.055em;color:#3f8f6b}
+.headline div{white-space:nowrap}
+.mark{position:absolute;right:120px;top:160px;width:170px;height:170px;border-radius:50%;background:#f2b632;font-size:130px;line-height:1;display:flex;align-items:center;justify-content:center;transform:rotate(10deg)}
+.foot{position:absolute;left:70px;bottom:44px;display:flex;gap:20px;align-items:center;white-space:nowrap}
+.tagline{font-size:50px;line-height:1.15;background:#1f2a2e;color:#fbf7ee;padding:8px 26px}
+.badge{font-size:36px;line-height:1.15;border:5px solid #1f2a2e;padding:6px 18px}
+.channel{position:absolute;right:22px;top:0;bottom:0;writing-mode:vertical-rl;font-family:ZenMaru,sans-serif;font-size:30px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;color:#3f8f6b;white-space:nowrap}
+</style><body><div class="bar"></div><div class="kicker"><span></span></div><div class="nums"><span class="number from"></span><span class="arrow"></span><span class="number to"></span></div><div class="headline"></div><div class="mark"></div><div class="foot"><span class="tagline"></span><span class="badge"></span></div><div class="channel">法案、3行で頼む。</div></body></html>`, {waitUntil:"load"});
+    await page.evaluate(async data => {
+      await document.fonts.ready;
+      document.querySelector(".kicker span").textContent=data.kicker;
+      document.querySelector(".tagline").textContent=data.tagline;
+      document.querySelector(".badge").textContent=data.badge;
+      const mark=document.querySelector(".mark");
+      mark.textContent=data.mark;if(!data.mark)mark.hidden=true;
+      const split=value=>{const match=value.match(/^([0-9０-９.,]+)(.*)$/u);return match ? [match[1],match[2]] : [value,""]};
+      const setNumber=(element,value)=>{const [number,unit]=split(value);element.textContent=number;if(unit){const small=document.createElement("small");small.textContent=unit;element.appendChild(small)}};
+      const nums=document.querySelector(".nums"),headline=document.querySelector(".headline");
+      if(data.headline){
+        nums.hidden=true;
+        headline.replaceChildren(...data.headline.split("\n").map(text=>{const row=document.createElement("div");row.textContent=text;return row}));
+        if(data.mark)headline.style.right="320px";
+      }else{
+        headline.hidden=true;setNumber(document.querySelector(".from"),data.from);setNumber(document.querySelector(".to"),data.to);
+      }
+      const fit=(element,minSize,maxWidth,maxHeight)=>{
+        let size=parseFloat(getComputedStyle(element).fontSize);
+        while((element.scrollWidth>maxWidth || element.scrollHeight>maxHeight) && size>minSize){size=Math.max(minSize,size-2);element.style.fontSize=size+"px"}
+      };
+      fit(document.querySelector(".kicker"),36,1050,100);
+      fit(document.querySelector(".tagline"),28,760,90);
+      fit(document.querySelector(".badge"),24,340,90);
+      if(data.headline)fit(headline,64,parseFloat(getComputedStyle(headline).width),330);
+      else{
+        const from=document.querySelector(".from"),to=document.querySelector(".to");
+        fit(from,90,310,320);fit(to,140,450,350);
+      }
+      await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+      const selectors=[".kicker",".from",".to",".headline",".mark",".tagline",".badge",".channel"];
+      const boxes=selectors.map(selector=>document.querySelector(selector)).filter(element=>!element.hidden).map(element=>{
+        const rect=element.getBoundingClientRect();return {name:element.className,x1:rect.left,y1:rect.top,x2:rect.right,y2:rect.bottom};
+      });
+      const contentOverflow=[headline].filter(element=>
+        !element.hidden && (element.scrollWidth>element.clientWidth+1 || element.scrollHeight>element.clientHeight+1));
+      const overflow=boxes.filter(box=>box.x1<0 || box.y1<0 || box.x2>1280 || box.y2>720);
+      const intersects=(a,b)=>a.x1<b.x2&&b.x1<a.x2&&a.y1<b.y2&&b.y1<a.y2;
+      const overlaps=[];boxes.forEach((box,index)=>boxes.slice(index+1).forEach(other=>intersects(box,other)&&overlaps.push(box.name+" × "+other.name)));
+      window.__overlaps=overlaps;
+      if(overflow.length || contentOverflow.length)throw new Error("文字のはみ出しを検出: "+
+        [...overflow.map(box=>box.name),...contentOverflow.map(element=>element.className)].join(", "));
+      if(overlaps.length)throw new Error("文字の重なりを検出: "+overlaps.join(", "));
+    }, data);
+    await page.screenshot({path:output,type:"png",animations:"disabled"});
+    await context.close();
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error.stack || error); process.exit(1); });
+"""
+
+
 def render(payload, output):
     class QuietHandler(SimpleHTTPRequestHandler):
         def log_message(self, *_):
@@ -316,8 +440,9 @@ def render(payload, output):
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
+        script = NODE_SCRIPT_V4 if payload.get("style") == "v4" else NODE_SCRIPT
         result = subprocess.run(
-            ["node", "-e", NODE_SCRIPT, str(server.server_address[1]), str(output)],
+            ["node", "-e", script, str(server.server_address[1]), str(output)],
             input=json.dumps(payload, ensure_ascii=False), capture_output=True, text=True,
             cwd=ROOT, timeout=120)
         if result.returncode:

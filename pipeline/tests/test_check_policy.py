@@ -65,6 +65,13 @@ class PolicyTest(unittest.TestCase):
         with self.assert_policy_error("NGワード「絶対」"):
             check_policy(self.episode, self.root)
 
+    def test_stops_on_ng_word_in_v4_field(self):
+        self.write_json("thumbnail.json", {
+            "style": "v4", "kicker": "制度", "headline": "暮らしが変わる？",
+            "tagline": "影響を確認", "badge": "絶対成立"})
+        with self.assert_policy_error("NGワード「絶対」"):
+            check_policy(self.episode, self.root)
+
     def test_stops_without_stage_word(self):
         script = VALID_SCRIPT.replace("提出され、", "検討され、")
         (self.episode / "script.txt").write_text(script, encoding="utf-8")

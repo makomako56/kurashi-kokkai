@@ -135,6 +135,20 @@ class ThumbnailTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "はみ出し"):
             render(payload, self.root / "v4-overflow.png")
 
+    def test_ep001_v4_keeps_reference_number_sizes(self):
+        available = subprocess.run(
+            ["node", "-e", "require('playwright')"], capture_output=True, text=True).returncode == 0
+        if not available:
+            self.skipTest("Playwright is not installed")
+        episode = ROOT / "episodes/ep001_food_tax"
+        data = yaml.safe_load((episode / "thumbnail.json").read_text())
+        style = yaml.safe_load((ROOT / "config/thumbnail_style.yaml").read_text())
+        payload = validate_input(data, {}, style)
+        metrics = render(payload, self.root / "ep001-v4.png")
+        self.assertEqual(metrics["fromFontSize"], 260)
+        self.assertEqual(metrics["toFontSize"], 430)
+        self.assertLessEqual(metrics["numsRight"], 1060)
+
     def test_review_copy_allows_only_small_thumbnail(self):
         review = self.root / "review"
         review.mkdir()

@@ -366,7 +366,7 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
 .kicker{position:absolute;left:70px;top:46px;font-size:74px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
 .kicker span{background:linear-gradient(transparent 62%,#f2b632 62%)}
 .nums{position:absolute;left:58px;top:150px;height:350px;display:flex;align-items:flex-end;white-space:nowrap}
-.number{font-variant-numeric:lining-nums tabular-nums}.number small{font-size:.45em;letter-spacing:0}
+.number{font-variant-numeric:lining-nums tabular-nums}.to small{font-size:.45em;letter-spacing:0}
 .from{font-size:260px;line-height:.8;color:#c9c3b4;letter-spacing:-.06em}
 .to{font-size:430px;line-height:.78;color:#3f8f6b;letter-spacing:-.07em}
 .arrow{width:150px;height:30px;background:#3f8f6b;margin:0 20px 110px;position:relative;flex:none}
@@ -379,7 +379,7 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
 .badge{font-size:36px;line-height:1.15;border:5px solid #1f2a2e;padding:6px 18px}
 .channel{position:absolute;right:22px;top:0;bottom:0;writing-mode:vertical-rl;font-family:ZenMaru,sans-serif;font-size:30px;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;color:#3f8f6b;white-space:nowrap}
 </style><body><div class="bar"></div><div class="kicker"><span></span></div><div class="nums"><span class="number from"></span><span class="arrow"></span><span class="number to"></span></div><div class="headline"></div><div class="mark"></div><div class="foot"><span class="tagline"></span><span class="badge"></span></div><div class="channel">法案、3行で頼む。</div></body></html>`, {waitUntil:"load"});
-    await page.evaluate(async data => {
+    const metrics=await page.evaluate(async data => {
       await document.fonts.ready;
       document.querySelector(".kicker span").textContent=data.kicker;
       document.querySelector(".tagline").textContent=data.tagline;
@@ -387,14 +387,14 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
       const mark=document.querySelector(".mark");
       mark.textContent=data.mark;if(!data.mark)mark.hidden=true;
       const split=value=>{const match=value.match(/^([0-9０-９.,]+)(.*)$/u);return match ? [match[1],match[2]] : [value,""]};
-      const setNumber=(element,value)=>{const [number,unit]=split(value);element.textContent=number;if(unit){const small=document.createElement("small");small.textContent=unit;element.appendChild(small)}};
+      const setToNumber=(element,value)=>{const [number,unit]=split(value);element.textContent=number;if(unit){const small=document.createElement("small");small.textContent=unit;element.appendChild(small)}};
       const nums=document.querySelector(".nums"),headline=document.querySelector(".headline");
       if(data.headline){
         nums.hidden=true;
         headline.replaceChildren(...data.headline.split("\n").map(text=>{const row=document.createElement("div");row.textContent=text;return row}));
         if(data.mark)headline.style.right="320px";
       }else{
-        headline.hidden=true;setNumber(document.querySelector(".from"),data.from);setNumber(document.querySelector(".to"),data.to);
+        headline.hidden=true;document.querySelector(".from").textContent=data.from;setToNumber(document.querySelector(".to"),data.to);
       }
       const fit=(element,minSize,maxWidth,maxHeight)=>{
         let size=parseFloat(getComputedStyle(element).fontSize);
@@ -406,7 +406,12 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
       if(data.headline)fit(headline,64,parseFloat(getComputedStyle(headline).width),330);
       else{
         const from=document.querySelector(".from"),to=document.querySelector(".to");
-        fit(from,90,310,320);fit(to,140,450,350);
+        let fromSize=parseFloat(getComputedStyle(from).fontSize),toSize=parseFloat(getComputedStyle(to).fontSize);
+        const maxRight=1060,minFrom=90,minTo=140;
+        while(nums.getBoundingClientRect().right>maxRight && (fromSize>minFrom || toSize>minTo)){
+          fromSize=Math.max(minFrom,fromSize-2);toSize=Math.max(minTo,toSize-2);
+          from.style.fontSize=fromSize+"px";to.style.fontSize=toSize+"px";
+        }
       }
       await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
       const selectors=[".kicker",".from",".to",".headline",".mark",".tagline",".badge",".channel"];
@@ -422,8 +427,12 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
       if(overflow.length || contentOverflow.length)throw new Error("文字のはみ出しを検出: "+
         [...overflow.map(box=>box.name),...contentOverflow.map(element=>element.className)].join(", "));
       if(overlaps.length)throw new Error("文字の重なりを検出: "+overlaps.join(", "));
+      return {fromFontSize:data.headline ? null : parseFloat(getComputedStyle(document.querySelector(".from")).fontSize),
+        toFontSize:data.headline ? null : parseFloat(getComputedStyle(document.querySelector(".to")).fontSize),
+        numsRight:data.headline ? null : document.querySelector(".nums").getBoundingClientRect().right};
     }, data);
     await page.screenshot({path:output,type:"png",animations:"disabled"});
+    process.stdout.write(JSON.stringify(metrics));
     await context.close();
   } finally { await browser.close(); }
 })().catch(error => { console.error(error.stack || error); process.exit(1); });
@@ -447,6 +456,8 @@ def render(payload, output):
             cwd=ROOT, timeout=120)
         if result.returncode:
             raise RuntimeError("Playwrightのサムネ撮影に失敗: " + result.stderr[-2000:])
+        if payload.get("style") == "v4":
+            return json.loads(result.stdout)
     finally:
         server.shutdown()
         server.server_close()

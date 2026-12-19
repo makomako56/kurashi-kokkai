@@ -367,6 +367,7 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
 .kicker span{background:linear-gradient(transparent 62%,#f2b632 62%)}
 .nums{position:absolute;left:58px;top:150px;height:350px;display:flex;align-items:flex-end;white-space:nowrap}
 .number{font-variant-numeric:lining-nums tabular-nums}.to small{font-size:.45em;letter-spacing:0}
+.number-main{display:inline}
 .from{font-size:260px;line-height:.8;color:#c9c3b4;letter-spacing:-.06em}
 .to{font-size:430px;line-height:.78;color:#3f8f6b;letter-spacing:-.07em}
 .arrow{width:150px;height:30px;background:#3f8f6b;margin:0 20px 110px;position:relative;flex:none}
@@ -387,7 +388,7 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
       const mark=document.querySelector(".mark");
       mark.textContent=data.mark;if(!data.mark)mark.hidden=true;
       const split=value=>{const match=value.match(/^([0-9０-９.,]+)(.*)$/u);return match ? [match[1],match[2]] : [value,""]};
-      const setToNumber=(element,value)=>{const [number,unit]=split(value);element.textContent=number;if(unit){const small=document.createElement("small");small.textContent=unit;element.appendChild(small)}};
+      const setToNumber=(element,value)=>{const [number,unit]=split(value);const main=document.createElement("span");main.className="number-main";main.textContent=number;element.replaceChildren(main);if(unit){const small=document.createElement("small");small.textContent=unit;element.appendChild(small)}};
       const nums=document.querySelector(".nums"),headline=document.querySelector(".headline");
       if(data.headline){
         nums.hidden=true;
@@ -422,7 +423,26 @@ body{position:relative;background:#fbf7ee;color:#1f2a2e;font-family:"Noto Sans C
         !element.hidden && (element.scrollWidth>element.clientWidth+1 || element.scrollHeight>element.clientHeight+1));
       const overflow=boxes.filter(box=>box.x1<0 || box.y1<0 || box.x2>1280 || box.y2>720);
       const intersects=(a,b)=>a.x1<b.x2&&b.x1<a.x2&&a.y1<b.y2&&b.y1<a.y2;
-      const overlaps=[];boxes.forEach((box,index)=>boxes.slice(index+1).forEach(other=>intersects(box,other)&&overlaps.push(box.name+" × "+other.name)));
+      const isToMarkPair=(a,b)=>[a.name,b.name].includes("number to")&&[a.name,b.name].includes("mark");
+      const overlaps=[];boxes.forEach((box,index)=>boxes.slice(index+1).forEach(other=>
+        !isToMarkPair(box,other)&&intersects(box,other)&&overlaps.push(box.name+" × "+other.name)));
+      const toElement=document.querySelector(".to");
+      if(!toElement.hidden&&!mark.hidden){
+        const markBox=boxes.find(box=>box.name==="mark");
+        const canvas=document.createElement("canvas"),context=canvas.getContext("2d");
+        const inkBoxes=[...toElement.querySelectorAll(".number-main, small")].map(part=>{
+          const marker=document.createElement("i");
+          marker.style.cssText="display:inline-block;width:0;height:0;padding:0;margin:0;border:0;vertical-align:baseline";
+          part.prepend(marker);
+          const origin=marker.getBoundingClientRect(),style=getComputedStyle(part),text=part.textContent;
+          context.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const measured=context.measureText(text);
+          marker.remove();
+          return {x1:origin.left-measured.actualBoundingBoxLeft,y1:origin.top-measured.actualBoundingBoxAscent,
+            x2:origin.left+measured.actualBoundingBoxRight,y2:origin.top+measured.actualBoundingBoxDescent};
+        });
+        if(inkBoxes.some(box=>intersects(box,markBox)))overlaps.push("number to × mark");
+      }
       window.__overlaps=overlaps;
       if(overflow.length || contentOverflow.length)throw new Error("文字のはみ出しを検出: "+
         [...overflow.map(box=>box.name),...contentOverflow.map(element=>element.className)].join(", "));

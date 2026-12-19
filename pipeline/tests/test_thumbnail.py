@@ -149,6 +149,17 @@ class ThumbnailTests(unittest.TestCase):
         self.assertEqual(metrics["toFontSize"], 430)
         self.assertLessEqual(metrics["numsRight"], 1060)
 
+    def test_v4_stops_when_to_ink_overlaps_mark(self):
+        available = subprocess.run(
+            ["node", "-e", "require('playwright')"], capture_output=True, text=True).returncode == 0
+        if not available:
+            self.skipTest("Playwright is not installed")
+        data = {"style": "v4", "kicker": "食料品の消費税", "from": "8%", "to": "100%",
+                "mark": "？", "tagline": "年収別にいくら変わる？", "badge": "参院で審議中"}
+        payload = validate_input(data, {}, self.style, self.root)
+        with self.assertRaisesRegex(RuntimeError, "number to × mark"):
+            render(payload, self.root / "v4-number-mark-overlap.png")
+
     def test_review_copy_allows_only_small_thumbnail(self):
         review = self.root / "review"
         review.mkdir()

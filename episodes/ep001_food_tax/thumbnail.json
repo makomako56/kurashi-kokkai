@@ -1,8 +1,8 @@
 {
-  "main_text": "食料品の消費税\n1%に？",
-  "sub_text": "年収別に試算",
+  "main_text": "食料品の消費税\n1%に",
+  "sub_text": "2027年4月から・年収別に試算",
   "character": "keita",
-  "expression": "疑問",
+  "expression": "驚き",
   "sub_character": "kotoha",
   "sub_expression": "通常",
   "accent": "#3f8f6b",
@@ -17,7 +17,7 @@
     {
       "segments": [
         {
-          "text": "1%に？",
+          "text": "1%に",
           "color": "#f2b632"
         }
       ]
@@ -25,7 +25,7 @@
     {
       "segments": [
         {
-          "text": "年収別に試算（案）"
+          "text": "2027年4月から・年収別に試算"
         }
       ]
     }
@@ -33,7 +33,7 @@
   "characters": [
     {
       "character": "keita",
-      "expression": "疑問"
+      "expression": "驚き"
     },
     {
       "character": "kotoha",

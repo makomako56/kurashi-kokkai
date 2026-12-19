@@ -7,8 +7,8 @@ import wave
 from pathlib import Path
 from unittest.mock import Mock
 
-from pipeline.make_voice import (inspect_wav, make_voice, register_dictionary, resolve_voice,
-                                 validate_post_filter, voice_catalog)
+from pipeline.make_voice import (inspect_wav, load_speech_rules, make_voice, register_dictionary,
+                                 resolve_voice, validate_post_filter, voice_catalog)
 from pipeline.script_parser import load_characters
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -99,6 +99,40 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(len(list(self.root.glob("wav/*.wav"))), 3)
         self.assertEqual((self.root / timeline[0]["wav"]).read_bytes(), client.synthesize.return_value)
         client.synthesize.assert_called_with("はい", 29, 1.1, -0.02, intonation=1.2, volume=1.0, pre_phoneme=0.05, post_phoneme=0.05, pause_scale=1.4)
+
+    def test_speech_rules_change_only_engine_text_in_order(self):
+        client = Mock()
+        client.synthesize.return_value = audio()
+        characters = load_characters(
+            ROOT / "config/characters.yaml", ROOT / "episodes/ep000_sample/meta.json")
+        texts = [
+            "説明（要約）は字幕に残す",
+            "説明(summary)は字幕に残す",
+            "521万〜678万円",
+            "年に一度、年約1万円、年平均2万円",
+            "国と地方で違う。全国では同じ",
+        ]
+        lines = [dict(line=i + 1, speaker="ことは", text=text, expression="通常", slide="01")
+                 for i, text in enumerate(texts)]
+        rules = load_speech_rules(ROOT / "config/speech_rules.csv")
+        make_voice(lines, characters, self.catalog, client, self.root, (0.25, 0.6), speech_rules=rules)
+        self.assertEqual(
+            [call.args[0] for call in client.synthesize.call_args_list],
+            ["説明は字幕に残す", "説明は字幕に残す", "521万から678万円",
+             "ねんに一度、ねん約1万円、ねん平均2万円", "くにと地方で違う。全国では同じ"],
+        )
+        timeline = json.loads((self.root / "timeline.json").read_text())
+        self.assertEqual([item["text"] for item in timeline], texts)
+
+    def test_empty_speech_after_rules_stops_with_line_number(self):
+        client = Mock()
+        characters = load_characters(
+            ROOT / "config/characters.yaml", ROOT / "episodes/ep000_sample/meta.json")
+        lines = [dict(line=42, speaker="ことは", text="（要約）", expression="通常", slide="01")]
+        rules = load_speech_rules(ROOT / "config/speech_rules.csv")
+        with self.assertRaisesRegex(RuntimeError, "script.txt:42:.*置き換え後に文が空"):
+            make_voice(lines, characters, self.catalog, client, self.root, (0.25, 0.6), speech_rules=rules)
+        client.synthesize.assert_not_called()
 
     def test_post_filter_allowlist_and_values(self):
         valid = "asetrate=20184,aresample=24000,atempo=0.88/0.841,lowpass=f=6500,highpass=f=20,volume=1.2"

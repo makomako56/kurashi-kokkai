@@ -170,6 +170,32 @@ def register_dictionary(client, path):
     print(f"読み辞書: {len(entries)}語を登録")
 
 
+def load_speech_rules(path):
+    path = Path(path)
+    header = ["パターン", "置き換え", "メモ"]
+    rules = []
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != header:
+            raise ValueError(f"{path}:1: CSVヘッダーは {','.join(header)} が必要です")
+        for row in reader:
+            try:
+                pattern = row["パターン"]
+                replacement = row["置き換え"]
+                if not pattern or row["メモ"] is None or None in row:
+                    raise ValueError()
+                rules.append((re.compile(pattern), replacement))
+            except (ValueError, TypeError, re.error) as exc:
+                raise ValueError(f"{path}:{reader.line_num}: 読み上げルールの行が不正です") from exc
+    return rules
+
+
+def apply_speech_rules(text, rules):
+    for pattern, replacement in rules:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def inspect_wav(data):
     """Return exact PCM duration and 30fps RMS envelope, scaled to full scale."""
     with wave.open(io.BytesIO(data), "rb") as wav:
@@ -279,7 +305,7 @@ def apply_post_filter(audio, post_filter):
         return target.read_bytes()
 
 
-def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevox"):
+def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevox", speech_rules=()):
     resolved = {}
     if engine == "aivisspeech":
         warnings.warn("AivisSpeechはモーラ長の変更に非対応のためpause_scaleは適用しません。句読点の自然な間はエンジンに任せます", stacklevel=2)
@@ -304,7 +330,10 @@ def make_voice(lines, characters, catalog, client, output, gaps, engine="voicevo
         gap = 0 if index == 1 else gaps[int(line["slide"] != previous_slide)]
         start = end + gap
         try:
-            audio = client.synthesize(line["text"], voice["id"], speed, pitch, **settings)
+            speech_text = apply_speech_rules(line["text"], speech_rules)
+            if not speech_text.strip():
+                raise ValueError("読み上げ用の置き換え後に文が空になりました")
+            audio = client.synthesize(speech_text, voice["id"], speed, pitch, **settings)
             audio = apply_post_filter(audio, post_filter)
             duration, envelope = inspect_wav(audio)
         except (ValueError, RuntimeError, wave.Error) as exc:
@@ -419,6 +448,7 @@ def main():
         if args.stage == "voice_samples" and engine["engine"] == "aivisspeech":
             catalog = aivis_sample_catalog(client)
         register_dictionary(client, "config/reading_dict.csv")
+        speech_rules = load_speech_rules("config/speech_rules.csv")
         output = Path("output") / args.episode / args.stage
         # Do not mix stale or partial outputs from a previous invocation.
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -428,7 +458,7 @@ def main():
             staging = Path(temporary) / args.stage
             staging.mkdir()
             if args.stage == "voice":
-                make_voice(lines, characters, catalog, client, staging, gaps, engine["engine"])
+                make_voice(lines, characters, catalog, client, staging, gaps, engine["engine"], speech_rules)
             elif engine["engine"] == "aivisspeech":
                 make_aivis_samples(catalog, client, staging)
             else:

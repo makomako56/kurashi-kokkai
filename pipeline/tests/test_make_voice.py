@@ -110,6 +110,7 @@ class VoiceTests(unittest.TestCase):
             "説明(summary)は字幕に残す",
             "521万〜678万円",
             "年に一度、年約1万円、年平均2万円",
+            "今年に入って、来年に続く",
             "国と地方で違う。全国では同じ",
         ]
         lines = [dict(line=i + 1, speaker="ことは", text=text, expression="通常", slide="01")
@@ -119,7 +120,8 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(
             [call.args[0] for call in client.synthesize.call_args_list],
             ["説明は字幕に残す", "説明は字幕に残す", "521万から678万円",
-             "ねんに一度、ねん約1万円、ねん平均2万円", "くにと地方で違う。全国では同じ"],
+             "ねんに一度、ねん約1万円、ねん平均2万円", "今年に入って、来年に続く",
+             "くにと地方で違う。全国では同じ"],
         )
         timeline = json.loads((self.root / "timeline.json").read_text())
         self.assertEqual([item["text"] for item in timeline], texts)

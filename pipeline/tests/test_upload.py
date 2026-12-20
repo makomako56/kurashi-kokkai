@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import unittest
+import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -109,6 +110,28 @@ class UploadTests(unittest.TestCase):
                            thumbnail=self.thumbnail, youtube=client, now=NOW)
             insert.assert_not_called()
 
+    def test_thumbnail_failure_keeps_video_id_and_marks_result_failed(self):
+        client = FakeYouTube()
+        with patch.object(upload, "_video_upload", return_value="video-123"), \
+                patch.object(upload, "_set_thumbnail", side_effect=upload.UploadError("thumbnail failed")):
+            with self.assertRaisesRegex(upload.UploadError, "thumbnail failed"):
+                upload.run(self.root, "ep000_sample", video=self.video,
+                           thumbnail=self.thumbnail, youtube=client, now=NOW)
+        result = json.loads((self.root / "output/ep000_sample/upload/upload_result.json").read_text())
+        self.assertEqual(result["video_id"], "video-123")
+        self.assertEqual(result["thumbnail"], "failed")
+
+    def test_thumbnail_set_does_not_upload_video(self):
+        client = FakeYouTube()
+        with patch.object(upload, "_video_upload") as video_upload, \
+                patch.object(upload, "_set_thumbnail") as thumbnail_set:
+            result = upload.set_thumbnail(self.root, "ep000_sample", "video-123",
+                                          self.thumbnail, youtube=client)
+        video_upload.assert_not_called()
+        thumbnail_set.assert_called_once_with(client, "video-123", self.thumbnail)
+        self.assertEqual(result["thumbnail"], "success")
+        self.assertEqual([name for name, _ in client.calls], ["channels"])
+
     def test_existing_result_stops_before_api(self):
         target = self.root / "output/ep000_sample/upload/upload_result.json"
         target.parent.mkdir(parents=True)
@@ -186,6 +209,21 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(stdout.getvalue(), "")
         self.assertNotIn("secret response body", stderr.getvalue())
+
+    def test_youtube_error_logs_reason_without_response_body(self):
+        response = json.dumps({
+            "error": {"errors": [{"reason": "forbidden", "message": "private server detail"}]},
+            "secret": "must-not-be-logged",
+        }).encode()
+        error = urllib.error.HTTPError("https://example.invalid", 403, "Forbidden", {}, io.BytesIO(response))
+        with patch("urllib.request.urlopen", side_effect=error):
+            with self.assertRaises(upload.UploadError) as caught:
+                upload._request("https://www.googleapis.com/upload/youtube/v3/thumbnails/set")
+        message = str(caught.exception)
+        self.assertIn("reason: forbidden", message)
+        self.assertIn("https://www.youtube.com/verify", message)
+        self.assertNotIn("private server detail", message)
+        self.assertNotIn("must-not-be-logged", message)
 
 
 if __name__ == "__main__":

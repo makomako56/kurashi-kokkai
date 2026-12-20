@@ -14,13 +14,17 @@ on:
         required: true
         default: voice
         type: choice
-        options: [all, voice, video, thumbnail, voice_samples, upload, upload_check]
+        options: [all, voice, video, thumbnail, voice_samples, upload, upload_check, thumbnail_set]
       source_run_id:
-        description: 動画とサムネを生成したActions実行ID（upload時のみ）
+        description: 動画とサムネを生成したActions実行ID（upload）、またはサムネを生成した実行ID（thumbnail_set）
         required: false
         type: string
       approval_json:
         description: オーナーの承認JSON（uploadまたはdo_upload=true時。リポジトリに保存しない）
+        required: false
+        type: string
+      video_id:
+        description: 既存のYouTube動画ID（thumbnail_set時のみ）
         required: false
         type: string
       do_upload:
@@ -45,6 +49,9 @@ on:
       approval_json:
         type: string
         default: ''
+      video_id:
+        type: string
+        default: ''
       do_upload:
         type: boolean
         default: false
@@ -61,7 +68,7 @@ permissions:
 
 jobs:
   configure:
-    if: inputs.stage != 'upload' && inputs.stage != 'upload_check'
+    if: inputs.stage != 'upload' && inputs.stage != 'upload_check' && inputs.stage != 'thumbnail_set'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -285,12 +292,12 @@ jobs:
           --video "output/$EPISODE/video/video.mp4"
           --thumbnail "output/$EPISODE/thumbnail/thumbnail.png"
       - name: Save stage=all upload result
-        if: env.STAGE == 'all' && inputs.do_upload && steps.upload.outcome == 'success'
+        if: always() && env.STAGE == 'all' && inputs.do_upload
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.episode }}-upload-result
           path: output/${{ inputs.episode }}/upload/upload_result.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
       - name: Summary
         if: always() && env.STAGE != 'voice' && env.STAGE != 'voice_samples'
@@ -351,7 +358,7 @@ jobs:
           fi
 
   upload:
-    if: inputs.stage == 'upload' || inputs.stage == 'upload_check'
+    if: inputs.stage == 'upload' || inputs.stage == 'upload_check' || inputs.stage == 'thumbnail_set'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -375,14 +382,22 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.KURASHI_YT_REFRESH_TOKEN }}
         run: python -m pipeline.upload --episode "$EPISODE" --check
       - name: Check upload inputs and write temporary approval
-        if: env.STAGE == 'upload'
+        if: env.STAGE == 'upload' || env.STAGE == 'thumbnail_set'
         env:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           APPROVAL_JSON: ${{ inputs.approval_json }}
+          VIDEO_ID: ${{ inputs.video_id }}
         run: |
           if ! [[ "$SOURCE_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
             echo '::error::source_run_idには動画とサムネを生成した実行IDが必要です'
             exit 1
+          fi
+          if [ "$STAGE" = thumbnail_set ]; then
+            if ! [[ "$VIDEO_ID" =~ ^[A-Za-z0-9_-]{6,64}$ ]]; then
+              echo '::error::video_idが不正です'
+              exit 1
+            fi
+            exit 0
           fi
           if [ -z "$APPROVAL_JSON" ]; then
             echo '::error::approval_jsonが必要です。承認されていない動画は投稿しません'
@@ -415,7 +430,7 @@ jobs:
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
       - name: Download thumbnail artifact
-        if: env.STAGE == 'upload'
+        if: env.STAGE == 'upload' || env.STAGE == 'thumbnail_set'
         uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.episode }}-thumbnail
@@ -432,13 +447,24 @@ jobs:
           python -m pipeline.upload --episode "$EPISODE"
           --video upload-input/video/video.mp4
           --thumbnail upload-input/thumbnail/thumbnail.png
+      - name: Set thumbnail on existing video
+        if: env.STAGE == 'thumbnail_set'
+        env:
+          YT_CLIENT_ID: ${{ secrets.KURASHI_YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.KURASHI_YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.KURASHI_YT_REFRESH_TOKEN }}
+          VIDEO_ID: ${{ inputs.video_id }}
+        run: >-
+          python -m pipeline.upload --episode "$EPISODE"
+          --thumbnail-set --video-id "$VIDEO_ID"
+          --thumbnail upload-input/thumbnail/thumbnail.png
       - name: Save upload result
-        if: env.STAGE == 'upload'
+        if: always() && (env.STAGE == 'upload' || env.STAGE == 'thumbnail_set')
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.episode }}-upload-result
           path: output/${{ inputs.episode }}/upload/upload_result.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
   persist-upload-result:
@@ -446,7 +472,7 @@ jobs:
     if: >-
       always() &&
       ((inputs.stage == 'all' && inputs.do_upload && needs.generate.result == 'success') ||
-       (inputs.stage == 'upload' && needs.upload.result == 'success'))
+       ((inputs.stage == 'upload' || inputs.stage == 'thumbnail_set') && needs.upload.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

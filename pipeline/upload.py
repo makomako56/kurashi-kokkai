@@ -25,6 +25,11 @@ CHUNK_SIZE = 8 * 1024 * 1024
 class UploadError(Exception):
     """An actionable upload failure without credential contents."""
 
+    def __init__(self, message: str, *, status_code: int | None = None, reason: str | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.reason = reason
+
 
 def _json_file(path: Path) -> dict:
     try:
@@ -103,9 +108,29 @@ def _request(url: str, *, method: str = "GET", token: str | None = None, data: b
         # Never show server bodies: OAuth errors may include credential details.
         if exc.code == 400 and url == TOKEN_URL:
             raise UploadError("YouTubeの鍵の更新が必要（docs/YouTube_API準備.md の手順5）") from None
-        raise UploadError(f"YouTube APIがHTTP {exc.code}を返しました") from None
+        raise _youtube_http_error(exc, thumbnail="/thumbnails/set" in url) from None
     except urllib.error.URLError as exc:
         raise UploadError("YouTube APIに接続できません") from exc
+
+
+def _youtube_http_error(exc: urllib.error.HTTPError, *, thumbnail: bool = False,
+                        context: str = "YouTube API") -> UploadError:
+    """Build a safe error from a YouTube response without exposing its body."""
+    reason = None
+    try:
+        payload = json.loads(exc.read())
+        errors = payload.get("error", {}).get("errors", [])
+        candidate = errors[0].get("reason") if errors and isinstance(errors[0], dict) else None
+        if isinstance(candidate, str) and candidate:
+            reason = candidate
+    except (AttributeError, TypeError, ValueError):
+        pass
+    message = f"{context}がHTTP {exc.code}を返しました"
+    if reason:
+        message += f"（reason: {reason}）"
+    if thumbnail and exc.code == 403:
+        message += "。チャンネルの電話番号の確認（https://www.youtube.com/verify）が済んでいるか確認してください"
+    return UploadError(message, status_code=exc.code, reason=reason)
 
 
 def access_token(env: dict) -> str:
@@ -201,7 +226,7 @@ def _video_upload(youtube: YouTube, body: dict, video: Path) -> str:
                     offset = int(match.group(1)) + 1 if match else 0
                     stream.seek(offset)
                     continue
-                raise UploadError(f"YouTube動画アップロードがHTTP {exc.code}で失敗しました") from None
+                raise _youtube_http_error(exc, context="YouTube動画アップロード") from None
             except urllib.error.URLError as exc:
                 raise UploadError("YouTube動画アップロードに接続できません") from exc
             offset = end + 1
@@ -232,6 +257,44 @@ def existing_result(root: Path, episode: str) -> dict | None:
     return {**result, "status": "already_uploaded"}
 
 
+def _write_upload_result(root: Path, episode: str, video_id: str, thumbnail: str) -> dict:
+    result = {
+        "video_id": video_id,
+        "url": f"https://www.youtube.com/watch?v={video_id}",
+        "thumbnail": thumbnail,
+    }
+    target = root / "output" / episode / "upload" / "upload_result.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return result
+
+
+def _set_thumbnail_with_result(root: Path, episode: str, youtube: YouTube,
+                               video_id: str, thumbnail: Path) -> dict:
+    _write_upload_result(root, episode, video_id, "pending")
+    try:
+        _set_thumbnail(youtube, video_id, thumbnail)
+    except (UploadError, OSError):
+        _write_upload_result(root, episode, video_id, "failed")
+        raise
+    return _write_upload_result(root, episode, video_id, "success")
+
+
+def set_thumbnail(root: Path, episode: str, video_id: str, thumbnail: Path | None,
+                  *, env: dict | None = None, youtube: YouTube | None = None) -> dict:
+    """Set a thumbnail on an existing video without uploading a video."""
+    if not re.fullmatch(r"ep[0-9]+_[A-Za-z0-9_-]+", episode):
+        raise UploadError("episode名が不正です")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,64}", video_id):
+        raise UploadError("video_idが不正です")
+    if thumbnail is None or not thumbnail.is_file():
+        raise UploadError("サムネのartifactが必要です")
+    expected_channel = load_channel_id(root)
+    client = youtube or YouTube(access_token(dict(os.environ if env is None else env)))
+    check_channel(client, expected_channel)
+    return _set_thumbnail_with_result(root, episode, client, video_id, thumbnail)
+
+
 def run(root: Path, episode: str, *, dry_run: bool = False, upload_check: bool = False,
         video: Path | None = None, thumbnail: Path | None = None, env: dict | None = None,
         youtube: YouTube | None = None, now: datetime | None = None) -> dict:
@@ -254,12 +317,7 @@ def run(root: Path, episode: str, *, dry_run: bool = False, upload_check: bool =
     if already_uploaded(client, body["snippet"]["title"]):
         raise UploadError("同じタイトルの動画が既にYouTubeにあります。二重投稿を中止します")
     video_id = _video_upload(client, body, video)
-    _set_thumbnail(client, video_id, thumbnail)
-    result = {"video_id": video_id, "url": f"https://www.youtube.com/watch?v={video_id}"}
-    target = root / "output" / episode / "upload" / "upload_result.json"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return result
+    return _set_thumbnail_with_result(root, episode, client, video_id, thumbnail)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -268,9 +326,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--video", type=Path)
     parser.add_argument("--thumbnail", type=Path)
+    parser.add_argument("--video-id")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--check", action="store_true")
+    mode.add_argument("--thumbnail-set", action="store_true")
     parser.add_argument("--do-upload", choices=("true", "false"), default="true",
                         help="falseならアップロード処理を呼ばず成功終了する")
     args = parser.parse_args(argv)
@@ -278,8 +338,11 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"status": "not_run"}, ensure_ascii=False))
         return 0
     try:
-        result = run(args.root, args.episode, dry_run=args.dry_run, upload_check=args.check,
-                     video=args.video, thumbnail=args.thumbnail)
+        if args.thumbnail_set:
+            result = set_thumbnail(args.root, args.episode, args.video_id or "", args.thumbnail)
+        else:
+            result = run(args.root, args.episode, dry_run=args.dry_run, upload_check=args.check,
+                         video=args.video, thumbnail=args.thumbnail)
     except (UploadError, OSError, KeyError, TypeError) as exc:
         # Do not print raw exceptions from network clients or credential values.
         message = f"エラー: {exc if isinstance(exc, UploadError) else 'アップロード処理に失敗しました'}"
